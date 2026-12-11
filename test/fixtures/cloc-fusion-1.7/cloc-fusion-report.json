@@ -1,0 +1,611 @@
+{
+  "tool": "cloc-fusion",
+  "version": "1.7.0",
+  "generatedAt": "2026-12-11T16:22:02.043Z",
+  "partial": false,
+  "durationSeconds": 0,
+  "settings": {
+    "engine": "auto",
+    "windowDays": 365,
+    "concurrency": 8,
+    "discoveryConcurrency": 8,
+    "repoTimeoutMinutes": 30,
+    "maxArchiveBytes": 4294967296,
+    "includeArchived": true,
+    "includeForks": false,
+    "includeMerges": false,
+    "maxFileBytes": 2097152,
+    "countMinified": false,
+    "locBasis": "code",
+    "countCategories": [
+      "code",
+      "markup",
+      "iac"
+    ],
+    "exclude": [],
+    "include": [],
+    "fusion": {
+      "periodMonths": 12,
+      "defaultScans": 1,
+      "defaultModel": "model-2",
+      "combine": "higher",
+      "models": [
+        {
+          "id": "model-2",
+          "name": "Opus 5.5",
+          "creditsPer10k": 2
+        },
+        {
+          "id": "model-1",
+          "name": "Haiku 5.5",
+          "creditsPer10k": 1.5
+        },
+        {
+          "id": "mythos",
+          "name": "Mythos",
+          "creditsPer10k": 10
+        },
+        {
+          "id": "gpt-6-astra",
+          "name": "GPT-6 Astra",
+          "creditsPer10k": 18
+        }
+      ],
+      "byFrequency": {
+        "more-5-week": {
+          "scans": 52,
+          "model": null
+        },
+        "1-5-week": {
+          "scans": 26,
+          "model": null
+        },
+        "2-weeks": {
+          "scans": 12,
+          "model": null
+        },
+        "month": {
+          "scans": 6,
+          "model": null
+        },
+        "2-months": {
+          "scans": 4,
+          "model": null
+        },
+        "3-months": {
+          "scans": 4,
+          "model": null
+        },
+        "6-months": {
+          "scans": 2,
+          "model": null
+        },
+        "year": {
+          "scans": 1,
+          "model": null
+        },
+        "rare": {
+          "scans": 1,
+          "model": null
+        }
+      },
+      "byCriticality": {
+        "1": {
+          "scans": null,
+          "model": null
+        },
+        "2": {
+          "scans": null,
+          "model": null
+        },
+        "3": {
+          "scans": null,
+          "model": null
+        },
+        "4": {
+          "scans": null,
+          "model": null
+        },
+        "5": {
+          "scans": null,
+          "model": null
+        }
+      }
+    },
+    "totals": {
+      "extraPercent": 20,
+      "bundleCredits": 10000
+    },
+    "overrides": {},
+    "bots": [],
+    "connections": []
+  },
+  "counts": {
+    "discovered": 3,
+    "skipped": 0,
+    "measured": 3,
+    "failed": 0,
+    "empty": 0,
+    "denseFiles": 0
+  },
+  "totals": {
+    "repos": 3,
+    "lines": 19770,
+    "units": 3,
+    "scans": 18,
+    "unitScans": 18,
+    "credits": 36,
+    "commits": 0,
+    "unknownRate": 0
+  },
+  "credits": {
+    "settings": {
+      "extraPercent": 20,
+      "bundleCredits": 10000
+    },
+    "base": 36,
+    "extra": 7.2,
+    "total": 43.2,
+    "exactBundles": 0.00432,
+    "bundles": 1,
+    "known": true
+  },
+  "byFrequency": [
+    {
+      "id": "more-5-week",
+      "label": "More than 5 commits a week",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    },
+    {
+      "id": "1-5-week",
+      "label": "1 to 5 commits a week",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    },
+    {
+      "id": "2-weeks",
+      "label": "About once in 2 weeks",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    },
+    {
+      "id": "month",
+      "label": "About once a month",
+      "repos": 3,
+      "lines": 19770,
+      "units": 3,
+      "scans": 18,
+      "credits": 36
+    },
+    {
+      "id": "2-months",
+      "label": "About once in 2 months",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    },
+    {
+      "id": "3-months",
+      "label": "About once in 3 months",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    },
+    {
+      "id": "6-months",
+      "label": "About once in 6 months",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    },
+    {
+      "id": "year",
+      "label": "About once a year",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    },
+    {
+      "id": "rare",
+      "label": "Not in the window",
+      "repos": 0,
+      "lines": 0,
+      "units": 0,
+      "scans": 0,
+      "credits": 0
+    }
+  ],
+  "byModel": [
+    {
+      "id": "model-2",
+      "name": "Opus 5.5",
+      "rate": 2,
+      "repos": 3,
+      "unitScans": 18,
+      "credits": 36
+    },
+    {
+      "id": "model-1",
+      "name": "Haiku 5.5",
+      "rate": 1.5,
+      "repos": 0,
+      "unitScans": 0,
+      "credits": 0
+    },
+    {
+      "id": "mythos",
+      "name": "Mythos",
+      "rate": 10,
+      "repos": 0,
+      "unitScans": 0,
+      "credits": 0
+    },
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "rate": 18,
+      "repos": 0,
+      "unitScans": 0,
+      "credits": 0
+    }
+  ],
+  "byOrg": [
+    {
+      "connection": "folders",
+      "org": "cf17src",
+      "provider": "local",
+      "repos": 3,
+      "counted": 3,
+      "lines": 19770,
+      "commits": 0,
+      "scans": 18,
+      "unitScans": 18,
+      "credits": 36,
+      "devs90": 0
+    }
+  ],
+  "developers": {
+    "windowDays": 90,
+    "coveredDays": 90,
+    "total": 0,
+    "bots": 0,
+    "repos": 0
+  },
+  "contributors": [],
+  "languages": {
+    "JavaScript": {
+      "category": "code",
+      "repos": 3,
+      "files": 109,
+      "code": 17733,
+      "comment": 2568,
+      "blank": 1017
+    },
+    "JSON": {
+      "category": "data",
+      "repos": 1,
+      "files": 1,
+      "code": 126,
+      "comment": 0,
+      "blank": 0
+    },
+    "HTML": {
+      "category": "markup",
+      "repos": 2,
+      "files": 2,
+      "code": 741,
+      "comment": 0,
+      "blank": 17
+    },
+    "CSS": {
+      "category": "markup",
+      "repos": 1,
+      "files": 2,
+      "code": 1296,
+      "comment": 99,
+      "blank": 15
+    },
+    "XML": {
+      "category": "data",
+      "repos": 1,
+      "files": 1,
+      "code": 1,
+      "comment": 0,
+      "blank": 0
+    },
+    "Text": {
+      "category": "docs",
+      "repos": 1,
+      "files": 1,
+      "code": 77,
+      "comment": 0,
+      "blank": 19
+    }
+  },
+  "problems": [],
+  "repos": [
+    {
+      "connection": "folders",
+      "provider": "local",
+      "org": "cf17src",
+      "name": "billing-api",
+      "fullName": "cf17src/billing-api",
+      "kind": "dir",
+      "skip": null,
+      "criticality": null,
+      "scansOverride": null,
+      "modelOverride": null,
+      "locOverride": null,
+      "headSha": null,
+      "branch": null,
+      "commits": null,
+      "authors": null,
+      "weekly": [],
+      "lastCommitAt": null,
+      "windowDays": 365,
+      "treeFiles": 53,
+      "engine": "local",
+      "assumedFrequency": "month",
+      "loc": 7705,
+      "files": 52,
+      "code": 7705,
+      "comment": 1245,
+      "blank": 422,
+      "denseFiles": 0,
+      "byCategory": {
+        "code": {
+          "files": 52,
+          "code": 7705,
+          "comment": 1245,
+          "blank": 422
+        },
+        "data": {
+          "files": 1,
+          "code": 126,
+          "comment": 0,
+          "blank": 0
+        }
+      },
+      "languages": {
+        "JavaScript": {
+          "category": "code",
+          "files": 52,
+          "code": 7705,
+          "comment": 1245,
+          "blank": 422,
+          "denseFiles": 0
+        },
+        "JSON": {
+          "category": "data",
+          "files": 1,
+          "code": 126,
+          "comment": 0,
+          "blank": 0,
+          "denseFiles": 0
+        }
+      },
+      "mainLanguage": "JavaScript",
+      "analyzedAt": "2026-12-11T16:22:02.041Z",
+      "frequency": "month",
+      "frequencyLabel": "About once a month (assumed: no history)",
+      "commitsPerWeek": null,
+      "commitsPerMonth": null,
+      "included": true,
+      "lines": 7705,
+      "units": 1,
+      "scans": 6,
+      "scansFrom": "frequency",
+      "model": "model-2",
+      "rate": 2,
+      "credits": 12,
+      "unknownRate": false
+    },
+    {
+      "connection": "folders",
+      "provider": "local",
+      "org": "cf17src",
+      "name": "engine",
+      "fullName": "cf17src/engine",
+      "kind": "dir",
+      "skip": null,
+      "criticality": null,
+      "scansOverride": null,
+      "modelOverride": null,
+      "locOverride": null,
+      "headSha": null,
+      "branch": null,
+      "commits": null,
+      "authors": null,
+      "weekly": [],
+      "lastCommitAt": null,
+      "windowDays": 365,
+      "treeFiles": 38,
+      "engine": "local",
+      "assumedFrequency": "month",
+      "loc": 6185,
+      "files": 37,
+      "code": 6185,
+      "comment": 1066,
+      "blank": 534,
+      "denseFiles": 0,
+      "byCategory": {
+        "code": {
+          "files": 36,
+          "code": 5464,
+          "comment": 1066,
+          "blank": 517
+        },
+        "markup": {
+          "files": 1,
+          "code": 721,
+          "comment": 0,
+          "blank": 17
+        }
+      },
+      "languages": {
+        "JavaScript": {
+          "category": "code",
+          "files": 36,
+          "code": 5464,
+          "comment": 1066,
+          "blank": 517,
+          "denseFiles": 0
+        },
+        "HTML": {
+          "category": "markup",
+          "files": 1,
+          "code": 721,
+          "comment": 0,
+          "blank": 17,
+          "denseFiles": 0
+        }
+      },
+      "mainLanguage": "JavaScript",
+      "analyzedAt": "2026-12-11T16:22:02.037Z",
+      "frequency": "month",
+      "frequencyLabel": "About once a month (assumed: no history)",
+      "commitsPerWeek": null,
+      "commitsPerMonth": null,
+      "included": true,
+      "lines": 6185,
+      "units": 1,
+      "scans": 6,
+      "scansFrom": "frequency",
+      "model": "model-2",
+      "rate": 2,
+      "credits": 12,
+      "unknownRate": false
+    },
+    {
+      "connection": "folders",
+      "provider": "local",
+      "org": "cf17src",
+      "name": "web-portal",
+      "fullName": "cf17src/web-portal",
+      "kind": "dir",
+      "skip": null,
+      "criticality": null,
+      "scansOverride": null,
+      "modelOverride": null,
+      "locOverride": null,
+      "headSha": null,
+      "branch": null,
+      "commits": null,
+      "authors": null,
+      "weekly": [],
+      "lastCommitAt": null,
+      "windowDays": 365,
+      "treeFiles": 32,
+      "engine": "local",
+      "assumedFrequency": "month",
+      "loc": 5880,
+      "files": 24,
+      "code": 5880,
+      "comment": 356,
+      "blank": 93,
+      "denseFiles": 0,
+      "byCategory": {
+        "markup": {
+          "files": 3,
+          "code": 1316,
+          "comment": 99,
+          "blank": 15
+        },
+        "data": {
+          "files": 1,
+          "code": 1,
+          "comment": 0,
+          "blank": 0
+        },
+        "docs": {
+          "files": 1,
+          "code": 77,
+          "comment": 0,
+          "blank": 19
+        },
+        "code": {
+          "files": 21,
+          "code": 4564,
+          "comment": 257,
+          "blank": 78
+        }
+      },
+      "languages": {
+        "CSS": {
+          "category": "markup",
+          "files": 2,
+          "code": 1296,
+          "comment": 99,
+          "blank": 15,
+          "denseFiles": 0
+        },
+        "XML": {
+          "category": "data",
+          "files": 1,
+          "code": 1,
+          "comment": 0,
+          "blank": 0,
+          "denseFiles": 0
+        },
+        "HTML": {
+          "category": "markup",
+          "files": 1,
+          "code": 20,
+          "comment": 0,
+          "blank": 0,
+          "denseFiles": 0
+        },
+        "Text": {
+          "category": "docs",
+          "files": 1,
+          "code": 77,
+          "comment": 0,
+          "blank": 19,
+          "denseFiles": 0
+        },
+        "JavaScript": {
+          "category": "code",
+          "files": 21,
+          "code": 4564,
+          "comment": 257,
+          "blank": 78,
+          "denseFiles": 0
+        }
+      },
+      "mainLanguage": "JavaScript",
+      "analyzedAt": "2026-12-11T16:22:02.027Z",
+      "frequency": "month",
+      "frequencyLabel": "About once a month (assumed: no history)",
+      "commitsPerWeek": null,
+      "commitsPerMonth": null,
+      "included": true,
+      "lines": 5880,
+      "units": 1,
+      "scans": 6,
+      "scansFrom": "frequency",
+      "model": "model-2",
+      "rate": 2,
+      "credits": 12,
+      "unknownRate": false
+    }
+  ],
+  "notes": []
+}

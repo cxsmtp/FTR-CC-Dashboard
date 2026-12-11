@@ -25,7 +25,7 @@ import { deriveConnection } from '../core/src/cxone/endpoints.js';
 import { branchScopeOf } from '../core/src/cxone/branches.js';
 import { DEFAULT_ENGINES, cleanEngines } from '../core/src/engines.js';
 import { TenantReadStore, readFusionOffer, readJobView, readProgressOf, readTenant, seriesFor } from '../core/src/projections.js';
-import { CLOC_FUSION, GIT_COUNT_LIMITS, clocFusionPage, createGitCounter, gitSource, listOrganizations, listRepositories, sweepLeftovers } from '../core/src/fusion-git.js';
+import { CLOC_FUSION_PAGE, GIT_COUNT_LIMITS, clocFusionPage, createGitCounter, gitSource, listOrganizations, listRepositories, sweepLeftovers } from '../core/src/fusion-git.js';
 import { MAX_PROJECTS, cleanOrigins, impactSettings, readLimit } from '../core/public/calculator/model.js';
 import { summary } from '../core/public/calculator/profiles.js';
 import { MODULES, calculatorMarkup, reportRuntime, standaloneMarkup, wrapModule } from '../core/src/calculator-bundle.js';
@@ -375,7 +375,7 @@ export class CalculatorService {
     return { orgs: (Array.isArray(input?.token?.orgs) ? input.token.orgs : input?.owner !== undefined ? [input.owner] : []).map(String).filter(Boolean).slice(0, 200), everything: input?.token?.everything === true };
   }
   gitConnections() {
-    return { connections: [], limits: { repositories: GIT_COUNT_LIMITS.repositories, windowDays: GIT_COUNT_LIMITS.windowDays }, clocFusion: { version: CLOC_FUSION.version, sha256: CLOC_FUSION.sha256 } };
+    return { connections: [], limits: { repositories: GIT_COUNT_LIMITS.repositories, windowDays: GIT_COUNT_LIMITS.windowDays }, clocFusion: { version: CLOC_FUSION_PAGE.version, sha256: CLOC_FUSION_PAGE.sha256 } };
   }
   async gitOrganizations(input) {
     return { sources: [await listOrganizations(await this.#source(input), { allowHost: (h) => hostAllowed(h, this.gitHosts) })] };

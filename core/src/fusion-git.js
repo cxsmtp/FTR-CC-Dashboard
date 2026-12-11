@@ -42,9 +42,9 @@ import { DEV_WINDOW_DAYS, contributorKey, isBot } from './cloc-fusion/commits.js
 import { FREQUENCIES, frequencyOf } from './cloc-fusion/fusion.js';
 import { pool } from './cloc-fusion/pool.js';
 import { HttpError } from './cloc-fusion/http.js';
-import { CLOC_FUSION } from './cloc-fusion/origin.js';
+import { CLOC_FUSION, CLOC_FUSION_PAGE } from './cloc-fusion/origin.js';
 
-export { CLOC_FUSION };
+export { CLOC_FUSION, CLOC_FUSION_PAGE };
 
 export const GIT_COUNT_LIMITS = Object.freeze({
   repositories: 1000,
@@ -933,11 +933,11 @@ let page = null;
  */
 export function clocFusionPage() {
   if (page) return page;
-  const file = new URL(`./cloc-fusion/${CLOC_FUSION.page}`, import.meta.url);
+  const file = new URL(`./cloc-fusion/${CLOC_FUSION_PAGE.page}`, import.meta.url);
   const bytes = fs.readFileSync(file);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
-  if (sha256 !== CLOC_FUSION.sha256) throw fail(500, 'The copy of cloc-fusion here does not match its checksum: it is not handed out.');
-  page = Object.freeze({ file: CLOC_FUSION.page, version: CLOC_FUSION.version, commit: CLOC_FUSION.commit, sha256, bytes: bytes.length, html: bytes.toString('utf8') });
+  if (sha256 !== CLOC_FUSION_PAGE.sha256) throw fail(500, 'The copy of cloc-fusion here does not match its checksum: it is not handed out.');
+  page = Object.freeze({ file: CLOC_FUSION_PAGE.page, version: CLOC_FUSION_PAGE.version, commit: CLOC_FUSION_PAGE.commit, sha256, bytes: bytes.length, html: bytes.toString('utf8') });
   return page;
 }
 

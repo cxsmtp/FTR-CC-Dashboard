@@ -1,0 +1,4 @@
+﻿Provider,Connection,Organization,Repository,URL,Default branch,Main language,Lines of code,Files counted,Dense files (counted by size),Code lines,Comment lines,Blank lines,Commits in window,Window (days),Commits per week,Commits per month,Active authors,Developers (90 days),Last commit,Change frequency,Criticality,Suggested Fusion scans,Scans set by,10K units,Fusion model,Credits per 10K LOC,Fusion credits,Status
+local,folders,cf17src,cf17src/billing-api,,,JavaScript,7705,52,0,7705,1245,422,,365,,,,,,About once a month (assumed: no history),,6,commit frequency,1,Opus 5.5,2,12,measured
+local,folders,cf17src,cf17src/engine,,,JavaScript,6185,37,0,6185,1066,534,,365,,,,,,About once a month (assumed: no history),,6,commit frequency,1,Opus 5.5,2,12,measured
+local,folders,cf17src,cf17src/web-portal,,,JavaScript,5880,24,0,5880,356,93,,365,,,,,,About once a month (assumed: no history),,6,commit frequency,1,Opus 5.5,2,12,measured

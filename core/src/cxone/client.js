@@ -5,7 +5,7 @@ import { scrubText } from './endpoints.js';
 export { scrubText };
 
 /** Calls to Checkmarx One in flight at once, per connection; the rest queue. */
-const MAX_CONCURRENT = Math.max(1, Number(process.env.CX_MAX_CONCURRENCY) || 24);
+const MAX_CONCURRENT = Math.max(1, Number(process.env.CX_MAX_CONCURRENCY) || 6);
 
 /**
  * How hard reads press on Checkmarx One, changed while running (the Admin's Settings → Checkmarx One, or the
@@ -14,7 +14,8 @@ const MAX_CONCURRENT = Math.max(1, Number(process.env.CX_MAX_CONCURRENCY) || 24)
  *   pagesAtOnce    pages of one list fetched at once once its size is known;
  *   serverMax      calls in flight at once for the whole server, every connection together (0: no such cap).
  */
-export const PACING_DEFAULTS = Object.freeze({ perConnection: MAX_CONCURRENT, pagesAtOnce: Math.max(1, Number(process.env.CX_PAGES_AT_ONCE) || 4), serverMax: 0 });
+// Gentle on a tenant unless an Admin says otherwise: 6 calls at once per person, 1 page at once, 12 for the server.
+export const PACING_DEFAULTS = Object.freeze({ perConnection: MAX_CONCURRENT, pagesAtOnce: Math.max(1, Number(process.env.CX_PAGES_AT_ONCE) || 1), serverMax: Math.max(12, MAX_CONCURRENT) });
 export const pacing = { ...PACING_DEFAULTS };
 const SERVER_OPEN = 1_000_000;
 const serverLimit = new Semaphore(SERVER_OPEN);

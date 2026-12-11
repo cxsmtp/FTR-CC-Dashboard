@@ -94,6 +94,30 @@ test('a cloc-fusion report is read in every format it is written in: JSON, HTML,
   assert.throws(() => parseClocFusionReport('<html><body>hello</body></html>', 'x.html', {}), /not a cloc-fusion report/);
 });
 
+test('cloc-fusion 1.7.0 reports are read too, every format alike; the tool page itself is said to be the tool', () => {
+  const read = (ext) => parseClocFusionReport(fs.readFileSync(new URL(`./fixtures/cloc-fusion-1.7/cloc-fusion-report.${ext}`, import.meta.url), 'utf8'), `cloc-fusion-report.${ext}`, {});
+  const json = read('json');
+  assert.equal(json.version, '1.7.0');
+  assert.equal(json.projects.length, 3);
+  assert.equal(json.skipped, 0);
+  // Measured without history: priced as "about once a month (assumed)". Every format says the same, notes and all.
+  assert.ok(json.projects.every((p) => p.activity.frequency === 'month'));
+  for (const ext of ['html', 'csv', 'md']) {
+    const r = read(ext);
+    assert.deepEqual(r.projects.map((p) => [p.fullName, p.activity.frequency]), json.projects.map((p) => [p.fullName, 'month']), ext);
+    assert.ok(r.projects.every((p) => p.locOverride > 0), ext);
+  }
+  assert.deepEqual(read('html').projects.map((p) => p.locOverride), read('csv').projects.map((p) => p.locOverride));
+  // Counted with comments too (locBasis): the report's own figure per repository is the one used.
+  const raw = JSON.parse(fs.readFileSync(new URL('./fixtures/cloc-fusion-1.7/cloc-fusion-report.json', import.meta.url), 'utf8'));
+  raw.settings.locBasis = 'code+comments';
+  raw.repos[0].loc = 9999;
+  assert.equal(parseClocFusionReport(JSON.stringify(raw), 'r.json', {}).projects[0].locOverride, 9999);
+  // The page an SE downloads here (cloc-fusion itself) is not a report, and says so.
+  const page = fs.readFileSync(new URL('../core/src/cloc-fusion/cloc-fusion.html', import.meta.url), 'utf8');
+  assert.throws(() => parseClocFusionReport(page, 'cloc-fusion.html', {}), /cloc-fusion itself, not its report/);
+});
+
 test('a report loaded into the calculator gives back the backlog, the plan and Fusion as the report had them', async () => {
   const { analyse, seriesRows, trProjection, fusionEstimate, SEVERITIES } = await import('../core/public/calculator/model.js');
   const { leverInputs } = await import('../core/public/calculator/levers.js');

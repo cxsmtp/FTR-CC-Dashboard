@@ -767,6 +767,19 @@ const isoOf = (v) => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? 
 // cloc-fusion writes its report as JSON, HTML, CSV and Markdown: each is read as the same report. The JSON says the
 // most (lines by language); the others give each repository's lines as one figure.
 const CF_FREQUENCY = new Map([['more than 5 commits a week', 'more-5-week'], ['1 to 5 commits a week', '1-5-week'], ['about once in 2 weeks', '2-weeks'], ['about once a month', 'month'], ['about once in 2 months', '2-months'], ['about once in 3 months', '3-months'], ['about once in 6 months', '6-months'], ['about once a year', 'year'], ['not in the window', 'rare']]);
+// Its short names too ("Monthly", "Dormant": the app's and the HTML report's), for reports of every version.
+const CF_SHORT = new Map([['5+ a week', 'more-5-week'], ['1–5 a week', '1-5-week'], ['1-5 a week', '1-5-week'], ['2 weeks', '2-weeks'], ['monthly', 'month'], ['2 months', '2-months'], ['3 months', '3-months'], ['6 months', '6-months'], ['yearly', 'year'], ['dormant', 'rare']]);
+/**
+ * A report's change frequency as this calculator's id: its id, its label, or its short name. From 1.7.0 a label can
+ * carry a note ("About once a month (assumed: no history)", for code measured without its history): the note is not
+ * part of the name.
+ */
+function cfFrequency(value) {
+  const raw = String(value ?? '').trim();
+  if (FREQUENCY_IDS.has(raw)) return raw;
+  const name = raw.replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
+  return CF_FREQUENCY.get(name) ?? CF_SHORT.get(name) ?? undefined;
+}
 const cfNumber = (v) => {
   const s = String(v ?? '').replace(/[,\s]/g, '');
   return s && Number.isFinite(Number(s)) ? Number(s) : null;
@@ -779,7 +792,7 @@ const cfRepo = ({ fullName, loc, commits, windowDays, devs90, lastCommitAt, freq
   windowDays: cfNumber(windowDays) ?? undefined,
   devs90: cfNumber(devs90),
   lastCommitAt: lastCommitAt ? String(lastCommitAt) : null,
-  frequency: CF_FREQUENCY.get(String(frequency ?? '').trim().toLowerCase()) ?? (FREQUENCY_IDS.has(frequency) ? frequency : undefined),
+  frequency: cfFrequency(frequency),
   scansOverride: cfNumber(scansOverride),
   branch: branch || '',
   cloneUrl: /^https?:\/\//i.test(url ?? '') ? url : '',
@@ -885,11 +898,18 @@ export function parseClocFusionReport(text, fileName = '', { models = [] } = {})
   const notReport = () => Object.assign(new Error(`${fileName || 'This file'} is not a cloc-fusion report: use the report cloc-fusion made (its JSON, HTML, CSV or Markdown file).`), { notReport: true });
   if (String(text ?? '').length > MAX_CLOC_FUSION_BYTES) throw new Error(`${fileName || 'This file'} is over 64 MB.`);
   const json = readClocFusionFile(text);
+  // The tool's own page (the one downloaded here to give the customer) is easily taken for its report.
+  if (!json && /<meta name="generator" content="cloc-fusion[^"]*">/.test(String(text).slice(0, 4000)) && /<title>Checkmarx Fusion Planner<\/title>/.test(String(text).slice(0, 4000))) {
+    throw Object.assign(new Error(`${fileName || 'This file'} is cloc-fusion itself, not its report: open it in a browser, measure the repositories, then load the report it makes (Download report).`), { notReport: true });
+  }
   if (!json || typeof json !== 'object' || json.tool !== 'cloc-fusion' || !Array.isArray(json.repos)) throw notReport();
   const windowDefault = clamp(Number(json.settings?.windowDays) || 365, 1, 3660);
   // The plan's models, by id: a repository pinned to one gets this calculator's model of the same name.
   const theirs = new Map((Array.isArray(json.settings?.fusion?.models) ? json.settings.fusion.models : []).map((m) => [String(m?.id ?? ''), String(m?.name ?? '').trim().toLowerCase()]));
   const ours = new Map(models.map((m) => [String(m.name ?? '').trim().toLowerCase(), m.id]));
+  // From 1.7.0 a report can count comment (and blank) lines too (its settings.locBasis): then its own figure per
+  // repository is the one it priced, and the one used here (the lines by language stay, for the record).
+  const ownBasis = ['code+comments', 'all'].includes(json.settings?.locBasis);
   let skipped = 0;
   const projects = [];
   for (const r of json.repos.slice(0, MAX_PROJECTS)) {
@@ -902,7 +922,7 @@ export function parseClocFusionReport(text, fileName = '', { models = [] } = {})
       if (NOT_A_KEY.has(name) || !LANGUAGE_NAME.test(name)) continue;
       langs[name] = wholeNumber(t?.code) ?? 0;
     }
-    const loc = wholeNumber(r.locOverride) ?? (Object.keys(langs).length ? null : wholeNumber(r.loc));
+    const loc = wholeNumber(r.locOverride) ?? (ownBasis || !Object.keys(langs).length ? wholeNumber(r.loc) : null);
     const windowDays = clamp(Number(r.windowDays) || windowDefault, 1, 3660);
     const commits = wholeNumber(r.commits) ?? 0;
     const frequency = FREQUENCY_IDS.has(r.frequency) ? r.frequency : frequencyOf(commits, windowDays).id;

@@ -121,9 +121,9 @@ Calls go to Checkmarx One only while a tenant is read: Connect or Refresh in the
 restart and started again. If a tenant's admins see too much traffic, lower these; they apply at once, to reads
 already running too.
 
-- **Calls at once, per person reading:** 24 by default. 6 is gentle; a large tenant's read then takes a few times longer.
-- **Pages of one list at once:** 4 by default; 1 for the gentlest.
-- **Calls at once, whole server:** every person together; 0 (the default) is no cap. Keeps the total fixed however many read at once.
+- **Calls at once, per person reading:** 6 by default (gentle). Up to 64: a large tenant's read is faster, and heavier on it.
+- **Pages of one list at once:** 1 by default; up to 8.
+- **Calls at once, whole server:** every person together; 12 by default; 0 is no cap. Keeps the total fixed however many read at once.
 - **Start a read cut off by a restart again by itself:** on by default. Off: the SE presses Refresh after an update or restart.
 
 Every call is in Settings → CxOne API audit (who, which tenant, when). When Checkmarx One answers "too many requests",

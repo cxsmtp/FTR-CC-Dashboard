@@ -49,21 +49,23 @@ test('Settings → Checkmarx One: as before until an Admin sets it; Admins only;
   assert.equal(seen.set, false);
   assert.equal(seen.perConnection, PACING_DEFAULTS.perConnection);
   assert.equal(seen.pagesAtOnce, PACING_DEFAULTS.pagesAtOnce);
-  assert.equal(seen.serverMax, 0);
+  assert.equal(seen.serverMax, PACING_DEFAULTS.serverMax);
+  // Gentle until an Admin says otherwise: 6 / 1 / 12 (unless the variables set the first two).
+  if (!process.env.CX_MAX_CONCURRENCY) assert.deepEqual([PACING_DEFAULTS.perConnection, PACING_DEFAULTS.pagesAtOnce, PACING_DEFAULTS.serverMax], [6, 1, 12]);
   assert.equal(seen.resumeReads, true);
   assert.equal((await lead.get('/api/settings/cxone')).status, 403);
   assert.equal((await lead.put('/api/settings/cxone', { perConnection: 2 })).status, 403);
   assert.equal((await admin.put('/api/settings/cxone', { perConnection: 0 })).status, 400);
   assert.equal((await admin.put('/api/settings/cxone', { pagesAtOnce: 9 })).status, 400);
   assert.equal((await admin.put('/api/settings/cxone', { perConnection: 6, serverMax: 4 })).status, 400);
-  const set = await admin.put('/api/settings/cxone', { perConnection: 6, pagesAtOnce: 1, serverMax: 12, resumeReads: false });
+  const set = await admin.put('/api/settings/cxone', { perConnection: 4, pagesAtOnce: 2, serverMax: 8, resumeReads: false });
   assert.equal(set.status, 200);
-  assert.deepEqual({ perConnection: set.data.perConnection, pagesAtOnce: set.data.pagesAtOnce, serverMax: set.data.serverMax, resumeReads: set.data.resumeReads }, { perConnection: 6, pagesAtOnce: 1, serverMax: 12, resumeReads: false });
+  assert.deepEqual({ perConnection: set.data.perConnection, pagesAtOnce: set.data.pagesAtOnce, serverMax: set.data.serverMax, resumeReads: set.data.resumeReads }, { perConnection: 4, pagesAtOnce: 2, serverMax: 8, resumeReads: false });
   // In force at once, for every connection.
-  assert.deepEqual({ ...pacing }, { perConnection: 6, pagesAtOnce: 1, serverMax: 12 });
+  assert.deepEqual({ ...pacing }, { perConnection: 4, pagesAtOnce: 2, serverMax: 8 });
   const events = (await admin.get('/api/audit?limit=20')).data.events;
-  assert.ok(events.some((e) => e.action === 'settings.cxone.pace' && /perConnection \d+ → 6/.test(e.target)));
+  assert.ok(events.some((e) => e.action === 'settings.cxone.pace' && /perConnection \d+ → 4/.test(e.target)));
   // Back to no cap for the whole server.
   assert.equal((await admin.put('/api/settings/cxone', { serverMax: 0 })).data.serverMax, 0);
-  await admin.put('/api/settings/cxone', { perConnection: PACING_DEFAULTS.perConnection, pagesAtOnce: PACING_DEFAULTS.pagesAtOnce, resumeReads: true });
+  await admin.put('/api/settings/cxone', { perConnection: PACING_DEFAULTS.perConnection, pagesAtOnce: PACING_DEFAULTS.pagesAtOnce, serverMax: PACING_DEFAULTS.serverMax, resumeReads: true });
 });

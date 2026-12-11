@@ -2,6 +2,18 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.119.00 — 2026-12-11
+
+- **The calculator hands out cloc-fusion 1.7.0**, its latest release (unchanged, checked against its SHA-256). Count
+  from git keeps cloc-fusion 1.4.2's engine.
+- **Reports from cloc-fusion 1.7.0 import as well as older ones**, in every format (JSON, HTML, CSV, Markdown):
+  - a change frequency with a note, such as "About once a month (assumed: no history)" for code measured without
+    its history, is read as its frequency (it was read as rare: too few Fusion scans);
+  - a report that counted comment lines too uses the lines it priced;
+  - the cloc-fusion page itself, loaded by mistake, says it is the tool and not its report.
+- **Gentle on Checkmarx One by default:** 6 calls at once per person reading, 1 page at once, 12 for the whole
+  server, until an Admin sets other values (Settings → Checkmarx One).
+
 ## CC-01.118.00 — 2026-12-11
 
 - **Settings → Checkmarx One: how hard a read presses on a tenant.** Calls go to Checkmarx One only while a tenant is
