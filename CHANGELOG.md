@@ -2,6 +2,17 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.118.00 — 2026-12-11
+
+- **Settings → Checkmarx One: how hard a read presses on a tenant.** Calls go to Checkmarx One only while a tenant is
+  read (Connect or Refresh in the calculator, or a read started again after a restart). An Admin now sets:
+  - **calls at once, per person reading** (24 by default);
+  - **pages of one list at once** (4 by default);
+  - **calls at once for the whole server**, every person together (no cap by default);
+  - whether **a read cut off by a restart starts again by itself** (yes by default).
+  Applied at once, to reads already running too: no restart. Until an Admin sets them, nothing changes. Every change
+  is in the audit log, and the page shows the calls in flight now.
+
 ## CC-01.117.00 — 2026-11-25
 
 - **One sign-in for this command center and Kendra.** Signed in to one, you open the other already signed in, as

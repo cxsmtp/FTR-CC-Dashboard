@@ -60,6 +60,7 @@ export const ADMIN_TABS = [
   ['email', 'Email (SMTP)', 'settings.manage'],
   ['sso', 'Single sign-on', 'security.sso'],
   ['linked', 'Linked apps', 'settings.manage'],
+  ['cxone', 'Checkmarx One', 'settings.manage'],
   ['https', 'HTTPS', 'security.https'],
   ['updates', 'Updates', 'system.update'],
   ['backups', 'Backups & health', 'backup.manage'],
@@ -209,6 +210,28 @@ export const ADMIN_VIEWS = {
     image('icon', '#icon-file', 'iconUrl', '#icon-rm');
   },
 
+  // How hard reading a tenant presses on Checkmarx One (server/routes/cxone-pace.js): applied at once.
+  async cxone() {
+    const c = await api('/api/settings/cxone');
+    const d = c.defaults;
+    $('#tab').innerHTML = `${SAVES_AS_YOU_TYPE}<div class="grid g2">
+      <div class="panel"><h2>How hard a read presses on Checkmarx One</h2>
+        <form class="form" id="cxpf" autocomplete="off">
+          <p class="muted small">Calls go to Checkmarx One only while a tenant is read (Connect or Refresh in the calculator, or a read started again after a restart). Fewer at once is gentler on the tenant; a read of a large tenant then takes longer. Applied at once, to reads already running too.</p>
+          <label class="f">Calls at once, per person reading <span class="muted">1 to 64; ${num(d.perConnection)} by default</span><input name="perConnection" type="number" min="1" max="64" step="1" value="${num(c.perConnection)}" /></label>
+          <label class="f">Pages of one list at once <span class="muted">projects, scans; 1 to 8; ${num(d.pagesAtOnce)} by default</span><input name="pagesAtOnce" type="number" min="1" max="8" step="1" value="${num(c.pagesAtOnce)}" /></label>
+          <label class="f">Calls at once, whole server <span class="muted">every person together; 0: no cap</span><input name="serverMax" type="number" min="0" max="500" step="1" value="${c.serverMax}" /></label>
+          <label class="check"><input type="checkbox" name="resumeReads" ${c.resumeReads ? 'checked' : ''} /><span>Start a read cut off by a restart again by itself<small>Off: after an update or a restart, the SE presses Refresh.</small></span></label>
+        </form><div class="saved-foot" id="cxpsaved">All changes are saved.</div></div>
+      <div class="panel"><h2>Now</h2>
+        <dl class="kv"><dt>Calls in flight</dt><dd>${num(c.load.active)}${c.load.limit ? ` of ${num(c.load.limit)}` : ''}</dd><dt>Waiting</dt><dd>${num(c.load.waiting)}</dd></dl>
+        <p class="muted small">Two people reading at the same moment make up to twice the calls per person, unless the whole server's cap is lower. When Checkmarx One answers "too many requests", the read waits as it is told and tries again.</p>
+        <p class="muted small">Every call is in <a href="#/activity">CxOne API audit</a>: who, which tenant, when.</p></div></div>`;
+    autosave($('#cxpf'), async (form) => {
+      const e = form.elements;
+      await api('/api/settings/cxone', { method: 'PUT', body: { perConnection: Number(e.perConnection.value), pagesAtOnce: Number(e.pagesAtOnce.value), serverMax: Number(e.serverMax.value || 0), resumeReads: e.resumeReads.checked } });
+    }, { status: $('#cxpsaved') });
+  },
   async general() {
     const s = await api('/api/settings');
     $('#tab').innerHTML = `<div class="panel"><h2>Hosts &amp; features <small>The name, logo and look are under Branding</small></h2><form class="form" id="sf">

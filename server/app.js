@@ -36,6 +36,7 @@ import { registerExports } from './routes/exports.js';
 import { registerPeople } from './routes/people.js';
 import { registerImpersonate } from './routes/impersonate.js';
 import { registerJoin } from './routes/join.js';
+import { registerCxonePace } from './routes/cxone-pace.js';
 import { registerSupport } from './routes/support.js';
 import { registerHttps } from './routes/https.js';
 import { registerBackups } from './routes/backups.js';
@@ -447,6 +448,8 @@ export function createApp(config, { log: baseLog = console.log, calculatorServic
   registerImpersonate(d);
   // ---- Joining by oneself, from the sign-in page, and its review on People ------------------------------------------
   registerJoin(d);
+  // ---- How hard reads press on Checkmarx One (Settings → Checkmarx One) -----------------------------------------
+  const { resumeReads: resumeCutReads } = registerCxonePace(d);
 
   // ---- Get help: everyone raises and follows their own; the support team sees them all, answers, moves them on ----
   registerSupport(d);
@@ -661,6 +664,12 @@ export function createApp(config, { log: baseLog = console.log, calculatorServic
   };
   async function resumeReads() {
     for (const [userId, p] of Object.entries(pendingReads.value.reads)) {
+      // Turned off by an Admin (Settings → Checkmarx One): the read is not started again; its SE presses Refresh.
+      if (!resumeCutReads()) {
+        log(`[recover] The read for ${p.account?.name ?? 'an account'} cut off by the restart is not started again (turned off in Settings → Checkmarx One).`);
+        forgetPending(userId);
+        continue;
+      }
       // Handed over by the version before, still connected: nothing to start again.
       if (calc.work(userId).read) continue;
       const user = iam.byId(userId);

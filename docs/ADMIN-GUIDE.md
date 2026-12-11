@@ -115,6 +115,20 @@ You can also start with your files: `TLS_CERT_FILE` and `TLS_KEY_FILE` (or `TLS_
 
 Every assertion must be signed by that certificate, addressed to this service, recent, and an answer to a sign-in this server started. A replayed or unrequested answer is refused.
 
+## Settings → Checkmarx One (how hard reads press on a tenant)
+
+Calls go to Checkmarx One only while a tenant is read: Connect or Refresh in the calculator, or a read cut off by a
+restart and started again. If a tenant's admins see too much traffic, lower these; they apply at once, to reads
+already running too.
+
+- **Calls at once, per person reading:** 24 by default. 6 is gentle; a large tenant's read then takes a few times longer.
+- **Pages of one list at once:** 4 by default; 1 for the gentlest.
+- **Calls at once, whole server:** every person together; 0 (the default) is no cap. Keeps the total fixed however many read at once.
+- **Start a read cut off by a restart again by itself:** on by default. Off: the SE presses Refresh after an update or restart.
+
+Every call is in Settings → CxOne API audit (who, which tenant, when). When Checkmarx One answers "too many requests",
+the read waits as told and tries again. The variables `CX_MAX_CONCURRENCY` and `CX_PAGES_AT_ONCE` set the defaults.
+
 ## Settings → Linked apps (one sign-in with Kendra)
 
 1. Give each app the other's address: here **Kendra's address**; in Kendra, Settings → Linked apps → this command center's address.

@@ -7,6 +7,29 @@ export { scrubText };
 /** Calls to Checkmarx One in flight at once, per connection; the rest queue. */
 const MAX_CONCURRENT = Math.max(1, Number(process.env.CX_MAX_CONCURRENCY) || 24);
 
+/**
+ * How hard reads press on Checkmarx One, changed while running (the Admin's Settings → Checkmarx One, or the
+ * CX_MAX_CONCURRENCY and CX_PAGES_AT_ONCE variables where nothing is set there):
+ *   perConnection  calls in flight at once for one person's connection;
+ *   pagesAtOnce    pages of one list fetched at once once its size is known;
+ *   serverMax      calls in flight at once for the whole server, every connection together (0: no such cap).
+ */
+export const PACING_DEFAULTS = Object.freeze({ perConnection: MAX_CONCURRENT, pagesAtOnce: Math.max(1, Number(process.env.CX_PAGES_AT_ONCE) || 4), serverMax: 0 });
+export const pacing = { ...PACING_DEFAULTS };
+const SERVER_OPEN = 1_000_000;
+const serverLimit = new Semaphore(SERVER_OPEN);
+/** A new pacing, for every connection at once (calls already in flight finish; the next ones follow it). */
+export function setPacing(next = {}) {
+  const whole = (v, min, max, dflt) => (v === undefined || v === null || v === '' ? dflt : Math.min(max, Math.max(min, Math.round(Number(v)) || dflt)));
+  pacing.perConnection = whole(next.perConnection, 1, 64, PACING_DEFAULTS.perConnection);
+  pacing.pagesAtOnce = whole(next.pagesAtOnce, 1, 8, PACING_DEFAULTS.pagesAtOnce);
+  pacing.serverMax = next.serverMax === 0 || next.serverMax === '0' ? 0 : whole(next.serverMax, 0, 500, PACING_DEFAULTS.serverMax);
+  serverLimit.setLimit(pacing.serverMax || SERVER_OPEN);
+  return { ...pacing };
+}
+/** Calls in flight and waiting for the whole server (Settings → Checkmarx One shows them). */
+export const serverLoad = () => ({ active: serverLimit.active, waiting: serverLimit.waiting, limit: pacing.serverMax || null });
+
 export class CxApiError extends Error {
   /** Message, path and the answer's body pass through scrubText(): no token, key or signature ever reaches a log or the browser. */
   constructor(message, { status = 0, path = '', body = '' } = {}) {
@@ -21,8 +44,6 @@ export class CxApiError extends Error {
 // What a trace keeps of a body: all of a page of results, to see every field that came back (debugging only).
 const TRACE_BODY = 256 * 1024;
 const RETRYABLE = new Set([429, 502, 503, 504]);
-// Pages of one collection read at once once its size is known (CX_PAGES_AT_ONCE).
-const PAGES_AT_ONCE = Math.max(1, Number(process.env.CX_PAGES_AT_ONCE) || 4);
 // One request may not hang the caller for minutes (Node's fetch has no overall timeout).
 const REQUEST_TIMEOUT_MS = Math.max(5_000, Number(process.env.CX_REQUEST_TIMEOUT_MS) || 60_000);
 
@@ -66,7 +87,14 @@ export class CxClient {
    *   Per-session connection descriptor, built from the API key the operator
    *   pasted into the portal.
    */
-  #limit = new Semaphore(MAX_CONCURRENT);
+  #slots = new Semaphore(MAX_CONCURRENT);
+  /** One call to Checkmarx One: a slot of this connection's, then one of the whole server's (both at today's pacing). */
+  #limit = {
+    run: (task, options) => {
+      this.#slots.setLimit(pacing.perConnection);
+      return this.#slots.run(() => serverLimit.run(task, options), options);
+    },
+  };
 
   constructor(connection, tokenProvider = new TokenProvider(connection)) {
     this.#connection = connection;
@@ -96,7 +124,7 @@ export class CxClient {
 
   /** Requests running and queued against Checkmarx One right now. */
   get load() {
-    return { active: this.#limit.active, waiting: this.#limit.waiting, waitingBackground: this.#limit.waitingLow, limit: this.#limit.limit };
+    return { active: this.#slots.active, waiting: this.#slots.waiting, waitingBackground: this.#slots.waitingLow, limit: this.#slots.limit };
   }
 
   get baseUrl() {
@@ -361,7 +389,7 @@ export class CxClient {
    * shared limit on calls to Checkmarx One), and handed out in order. The end
    * is where it always was: the total, or the first short page.
    */
-  async *paginate(path, { query = {}, itemsKey, limit = 100, maxItems = 10_000, offsetIsPage = false, parallel = PAGES_AT_ONCE, gate = null } = {}) {
+  async *paginate(path, { query = {}, itemsKey, limit = 100, maxItems = 10_000, offsetIsPage = false, parallel = pacing.pagesAtOnce, gate = null } = {}) {
     let offset = 0;
     let fetched = 0;
     // `gate`: a Semaphore the caller shares between many reads (a fetch's pages), on top of the connection's own limit.
