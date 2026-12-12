@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // Bitbucket Data Center / Server. Organizations are projects.
 import { ApiClient } from '../http.js';
 import { pool } from '../pool.js';
@@ -36,29 +36,37 @@ export default {
 
   async listOrgs(api) {
     const list = await api.paginate('/projects?limit=100', { items: (d) => d?.values || [], next: nextOf });
-    return list.map((p) => ({ id: p.key, label: `${p.key} — ${p.name}` }));
+    // Personal repositories (~USER projects) are not in /projects: '@me' lists them, and "all" adds
+    // every repository the token can see (src/discover.js, allOrgIds).
+    return [{ id: '@me', label: 'My own repositories (personal projects)' }, ...list.map((p) => ({ id: p.key, label: `${p.key} — ${p.name}` }))];
   },
 
   async listRepos(api, org) {
-    const list = await api.paginate(`/projects/${encodeURIComponent(org)}/repos?limit=100`, { items: (d) => d?.values || [], next: nextOf });
+    const path = org === '@all' || org === '@me' ? '/repos?limit=100' : `/projects/${encodeURIComponent(org)}/repos?limit=100`;
+    let list = await api.paginate(path, { items: (d) => d?.values || [], next: nextOf });
+    if (org === '@me') list = list.filter((r) => r.project?.type === 'PERSONAL');
     const out = new Array(list.length);
     await pool(list, 8, async (r, i) => {
+      const key = r.project?.key || org;
       let defaultBranch = null;
+      let known = false;
       try {
-        const b = await api.get(`/projects/${encodeURIComponent(org)}/repos/${encodeURIComponent(r.slug)}/default-branch`, { allow404: true });
+        // No default branch (204 No Content) means the repository has no commits yet.
+        const b = await api.get(`/projects/${encodeURIComponent(key)}/repos/${encodeURIComponent(r.slug)}/default-branch`, { allow404: true });
         defaultBranch = b?.displayId || null;
+        known = true;
       } catch {}
       out[i] = {
         id: String(r.id),
         name: r.slug,
-        fullName: `${org}/${r.slug}`,
+        fullName: `${key}/${r.slug}`,
         cloneUrl: stripUser((r.links?.clone || []).find((c) => c.name === 'http')?.href || ''),
         webUrl: r.links?.self?.[0]?.href,
         defaultBranch,
         archived: Boolean(r.archived),
         fork: Boolean(r.origin),
         private: !r.public,
-        empty: false,
+        empty: known && !defaultBranch,
         sizeKb: null,
         language: null,
         createdAt: null,
@@ -78,7 +86,9 @@ export default {
 
   archive(repo) {
     const [project, slug] = repo.fullName.split('/');
-    return { url: `/projects/${encodeURIComponent(project)}/repos/${encodeURIComponent(slug)}/archive?format=tgz&at=${encodeURIComponent(`refs/heads/${repo.defaultBranch}`)}`, format: 'tgz' };
+    // Bitbucket puts files at the archive's top level unless asked for a prefix; the readers drop the
+    // first path component, as GitHub's and GitLab's archives have one.
+    return { url: `/projects/${encodeURIComponent(project)}/repos/${encodeURIComponent(slug)}/archive?format=tgz&prefix=${encodeURIComponent(slug)}&at=${encodeURIComponent(`refs/heads/${repo.defaultBranch}`)}`, format: 'tgz' };
   },
 
   async commits(api, repo, since) {

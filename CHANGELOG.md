@@ -2,10 +2,19 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.120.00 — 2026-12-12
+
+- **Count from git uses cloc-fusion 1.7.0 too**, the same as the page handed out and the reports customers send, so
+  a repository is counted alike whichever way it comes in. From 1.7.0: GitLab archives download again (GitLab
+  refused them with 406), a Git host's "too many requests" pauses every call to it, and AI coding agents that commit
+  under their own address are counted as bots, not developers.
+- **A code-only account opened from its link** no longer shows an empty "Triage & remediation" line: an account with
+  counted code, no Checkmarx One key and no backlog is Fusion only, whichever source was last picked.
+
 ## CC-01.119.00 — 2026-12-11
 
 - **The calculator hands out cloc-fusion 1.7.0**, its latest release (unchanged, checked against its SHA-256). Count
-  from git keeps cloc-fusion 1.4.2's engine.
+  from git keeps cloc-fusion 1.4.2's engine (moved to 1.7.0 in CC-01.120.00).
 - **Reports from cloc-fusion 1.7.0 import as well as older ones**, in every format (JSON, HTML, CSV, Markdown):
   - a change frequency with a note, such as "About once a month (assumed: no history)" for code measured without
     its history, is read as its frequency (it was read as rare: too few Fusion scans);

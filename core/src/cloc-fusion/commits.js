@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // Commit statistics from a platform's commit list. Pure, shared by the API engine and the
 // standalone HTML page.
 
@@ -6,9 +6,10 @@ const DAY = 86400000;
 
 /** Contributing developers are counted over this many days (the usual licensing window). */
 export const DEV_WINDOW_DAYS = 90;
-// Automation accounts: GitHub Apps ("…[bot]"), and well-known bots and CI users. More can be
+// Automation accounts: GitHub Apps ("…[bot]"), well-known bots and CI users, and AI coding agents
+// that commit under their own address (Claude: noreply@anthropic.com). More can be
 // named in the configuration ("bots": ["svc-*", "*jenkins*"]).
-const BOT = /\[bot\]|^(dependabot|renovate|github-actions|snyk-bot|greenkeeper|azure-pipelines|gitlab-bot|semantic-release-bot|mergify|codecov|jenkins|whitesource|mend-bolt)\b|^noreply@github\.com$|^action@github\.com$/i;
+const BOT = /\[bot\]|^(dependabot|renovate|github-actions|snyk-bot|greenkeeper|azure-pipelines|gitlab-bot|semantic-release-bot|mergify|codecov|jenkins|whitesource|mend-bolt)\b|^noreply@github\.com$|^action@github\.com$|^noreply@anthropic\.com$/i;
 
 /** Is this commit author an automation account (by email or name)? */
 export const isBot = (email, name = '') => BOT.test(String(email || '').trim()) || BOT.test(String(name || '').trim());

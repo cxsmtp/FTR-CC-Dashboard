@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // Counting lines like cloc: per file, code / comment / blank lines by the language's comment syntax.
 // Quoted strings are skipped within a line (so a route like '/*' does not open a comment); strings
 // spanning lines are not tracked, the usual approximation, which moves totals by well under 1%.
@@ -152,6 +152,11 @@ export function selectFiles(entries, options = {}) {
 /** Accumulates per-language and per-category totals as files are counted. */
 export class LocTally {
   constructor() {
+    this.reset();
+  }
+
+  /** Start again from nothing. */
+  reset() {
     this.languages = Object.create(null);
     this.files = 0;
   }

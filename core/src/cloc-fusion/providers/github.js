@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // GitHub (github.com and GitHub Enterprise Server).
 import { ApiClient, basic } from '../http.js';
 

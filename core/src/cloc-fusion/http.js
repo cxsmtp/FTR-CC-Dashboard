@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // A small JSON-over-HTTPS client for the providers' REST APIs: retries on rate limits and server
 // errors, follows pagination, and never puts the token anywhere but the Authorization header.
 
@@ -32,6 +32,11 @@ function retryDelay(res, attempt) {
     const wait = Number(res.headers.get('x-ratelimit-reset')) * 1000 - Date.now() + 1000;
     return wait <= 120000 ? Math.max(1000, wait) : null;
   }
+  // GitLab: RateLimit-Reset is when the window ends (epoch seconds).
+  const reset = Number(res.headers.get('ratelimit-reset'));
+  if (res.status === 429 && reset > 0) return Math.min(Math.max(1000, reset * 1000 - Date.now() + 1000), 120000);
+  // A rate limit with no hint (or headers a browser may not see): limits are per minute, so wait long enough.
+  if (res.status === 429) return Math.min(10000 * 2 ** attempt, 60000);
   return Math.min(1000 * 2 ** attempt, 30000);
 }
 
@@ -44,11 +49,15 @@ export class ApiClient {
    * @param {string[]} [o.trustedOrigins] other origins the auth headers may go to (the API root's always may)
    * @param {number} [o.maxConcurrent] requests in flight at once through this client
    */
-  constructor({ name, baseUrl, headers = {}, fetchImpl = (...args) => globalThis.fetch(...args), retries = 5, timeoutMs = 60000, trustedOrigins = [], maxConcurrent = 16 }) {
+  constructor({ name, baseUrl, headers = {}, fetchImpl, retries = 5, timeoutMs = 60000, trustedOrigins = [], maxConcurrent = 16 }) {
     this.name = name;
     this.baseUrl = String(baseUrl || '').replace(/\/+$/, '');
     this.headers = headers;
-    this.fetch = fetchImpl;
+    this.fetch = fetchImpl || ((...args) => globalThis.fetch(...args));
+    // Set by Node callers to fetch archives without fetch's Sec-Fetch-Mode header (src/nodefetch.js);
+    // only when no fetch was given, so tests and pages keep theirs.
+    this.fetchIsDefault = !fetchImpl;
+    this.downloadFetch = null;
     this.retries = retries;
     this.timeoutMs = timeoutMs;
     this.trusted = new Set([originOf(this.baseUrl), ...trustedOrigins.map(originOf)].filter(Boolean));
@@ -56,6 +65,8 @@ export class ApiClient {
     this.active = 0;
     this.queue = [];
     this.requests = 0;
+    // After a rate limit, every request through this client waits until then, not just the one refused.
+    this.pauseUntil = 0;
   }
 
   url(path) {
@@ -100,7 +111,8 @@ export class ApiClient {
           for (let hops = 0; ; hops++) {
             const auth = this.trusted.has(originOf(target));
             this.requests++;
-            res = await this.fetch(target, {
+            if (this.pauseUntil > Date.now()) await sleep(this.pauseUntil - Date.now());
+            res = await (accept === '*/*' && this.downloadFetch ? this.downloadFetch : this.fetch)(target, {
               method,
               headers: { Accept: 'application/json', ...(IN_BROWSER ? {} : { 'User-Agent': 'cloc-fusion' }), ...(auth ? own : {}), ...(auth ? headers : {}), ...(accept ? { Accept: accept } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
               body: body ? JSON.stringify(body) : undefined,
@@ -126,6 +138,7 @@ export class ApiClient {
         if (res.ok || allow.includes(res.status)) return res;
         const retryable = res.status === 429 || res.status >= 500 || (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0');
         const delay = retryable && attempt < retries ? retryDelay(res, attempt) : null;
+        if (delay !== null && res.status === 429) this.pauseUntil = Math.max(this.pauseUntil, Date.now() + delay);
         if (delay !== null) {
           await res.body?.cancel().catch(() => {});
           await sleep(delay);
@@ -171,8 +184,8 @@ export class ApiClient {
   }
 
   /** The response of a download (an archive), for streaming; allowed up to `timeoutMs` in all. */
-  async download(path, { timeoutMs = 30 * 60000, retries } = {}) {
-    return this.send(path, { accept: '*/*', timeoutMs, retries });
+  async download(path, { timeoutMs = 30 * 60000, retries, accept = '*/*' } = {}) {
+    return this.send(path, { accept, timeoutMs, retries });
   }
 
   /**

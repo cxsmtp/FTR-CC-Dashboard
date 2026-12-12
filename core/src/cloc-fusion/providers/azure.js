@@ -1,10 +1,12 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // Azure DevOps Services (dev.azure.com) and Azure DevOps Server. Organizations are Azure DevOps
 // organizations (Server: collections); every project's Git repositories are included.
 import { ApiClient, basic } from '../http.js';
 
 const API = 'api-version=7.1';
 const VSSPS = 'https://app.vssps.visualstudio.com';
+// Said when Azure DevOps refuses to list a token's organizations: name them instead.
+export const ORG_SCOPED = 'this token cannot list your Azure DevOps organizations (it is probably limited to one organization, or lacks User Profile read access): type the organization name in the connection, or create the token for "All accessible organizations"';
 // The Azure DevOps resource id, for Microsoft Entra ID tokens.
 const ADO_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798';
 
@@ -67,7 +69,14 @@ export default {
       const data = await api.get(`/_apis/projectCollections?${API}`);
       return (data?.value || []).map((c) => ({ id: c.name, label: c.name }));
     }
-    const me = await api.get(`${VSSPS}/_apis/profile/profiles/me?${API}`);
+    let me;
+    try {
+      me = await api.get(`${VSSPS}/_apis/profile/profiles/me?${API}`);
+    } catch (err) {
+      // A token made for one organization (or without User Profile access) cannot list organizations.
+      if ([401, 403].includes(err.status)) throw Object.assign(new Error(ORG_SCOPED), { status: err.status });
+      throw err;
+    }
     const data = await api.get(`${VSSPS}/_apis/accounts?memberId=${encodeURIComponent(me.id)}&${API}`);
     return (data?.value || []).map((a) => ({ id: a.accountName, label: a.accountName }));
   },

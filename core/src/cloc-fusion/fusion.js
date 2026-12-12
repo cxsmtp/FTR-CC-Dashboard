@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // Fusion credits: the same arithmetic as the Cx Credits Calculator (CxDetectionDateBaseReminder,
 // public/calculator/model.js), fed from the source-control side instead of Checkmarx One.
 //

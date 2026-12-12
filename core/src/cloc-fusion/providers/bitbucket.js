@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // Bitbucket Cloud (bitbucket.org). Organizations are workspaces.
 import { ApiClient, basic } from '../http.js';
 
@@ -15,8 +15,8 @@ export default {
   authMethods: [
     {
       id: 'api-token',
-      label: 'Atlassian API token with scopes (your Atlassian email + token)',
-      needsUsername: 'Atlassian account email',
+      label: 'Atlassian API token with scopes (email optional)',
+      needsUsername: 'Atlassian account email (optional)',
       help: [
         'Create one at https://id.atlassian.com/manage-profile/security/api-tokens → "Create API token with scopes" → Bitbucket.',
         'Scopes: read:user:bitbucket, read:workspace:bitbucket, read:repository:bitbucket.',
@@ -41,7 +41,8 @@ export default {
 
   authHeader(conn, secret) {
     const m = conn.auth?.method;
-    if (m === 'access-token') return `Bearer ${secret.token}`;
+    // Access tokens, and Atlassian API tokens given without an email, go as Bearer tokens.
+    if (m === 'access-token' || (m === 'api-token' && !secret.username)) return `Bearer ${secret.token}`;
     return basic(secret.username || '', secret.token);
   },
 
@@ -50,9 +51,14 @@ export default {
   },
 
   async whoami(api, conn) {
-    if (conn.auth?.method === 'access-token') return 'access token';
-    const me = await api.get('/user');
-    return me.username || me.display_name;
+    try {
+      const me = await api.get('/user');
+      return me.username || me.display_name;
+    } catch (err) {
+      // A workspace, project or repository access token has no user behind it.
+      if (conn.auth?.method === 'access-token' && [401, 403].includes(err.status)) return 'access token';
+      throw err;
+    }
   },
 
   async listOrgs(api) {
@@ -76,6 +82,12 @@ export default {
         lastErr = err;
         if (![404, 410].includes(err.status)) break;
       }
+    }
+    // Without read:workspace (or once Atlassian retires these lists), the signed-in user's own
+    // workspace can still be read with read:repository; other workspaces are typed by name.
+    if ([401, 403, 404, 410].includes(lastErr?.status)) {
+      const me = await api.get('/user').catch(() => null);
+      if (me?.username) return [{ id: me.username, label: `${me.username} (your own workspace; this token cannot list others: add the read:workspace scope, or type their names)` }];
     }
     throw lastErr;
   },
@@ -106,8 +118,9 @@ export default {
 
   gitAuthHeader(conn, secret) {
     const m = conn.auth?.method;
+    // An Atlassian API token (ATATT…) clones as x-bitbucket-api-token-auth, however it was entered.
+    if (m === 'api-token' || String(secret.token || '').startsWith('ATATT')) return basic('x-bitbucket-api-token-auth', secret.token);
     if (m === 'access-token') return basic('x-token-auth', secret.token);
-    if (m === 'api-token') return basic('x-bitbucket-api-token-auth', secret.token);
     return basic(secret.username || '', secret.token);
   },
 

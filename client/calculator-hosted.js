@@ -744,8 +744,10 @@ export async function startHosted() {
     if ($('hc-clear-cx')) $('hc-clear-cx').hidden = !account || !(trSource === 'cxone' || (cu?.fusion?.projects ?? []).some((p) => p.source !== 'manual'));
     // A new customer (Fusion only): code from Git or cloc-fusion, no Checkmarx One key, no backlog read or uploaded.
     // Triage & remediation is not part of the conversation, so it is not on the page.
+    // So is an account opened with code counted and no Checkmarx One key kept, whichever source was last picked here.
     const src = document.documentElement.dataset.src;
-    const fusionOnly = Boolean(account) && (src === 'git' || src === 'cloc') && !cxState.connected && !trSource && !fusionCx;
+    const counted = fusionNew > 0 && !account?.cxone;
+    const fusionOnly = Boolean(account) && (src === 'git' || src === 'cloc' || counted) && !cxState.connected && !trSource && !fusionCx;
     document.documentElement.toggleAttribute('data-fusion-only', fusionOnly);
     if (fusionOnly && document.querySelector('[data-ptabs="calculator"] [data-pt="tr"].active')) document.querySelector('[data-ptabs="calculator"] [data-pt="fusion-git"]')?.click();
     const parts = [

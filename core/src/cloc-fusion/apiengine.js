@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // The git-free engine: measures a repository through its platform's API alone. Lines of code come
 // from the default branch's archive, streamed and counted in memory (nothing is written to disk
 // except Azure DevOps' zip, held in a temporary file while it is read); commits come from the
@@ -13,6 +13,7 @@ import { pipeline } from 'node:stream/promises';
 import { readTarGz, readZipFile, stripTop } from './archive.js';
 import { makeSelector, LocTally } from './loc.js';
 import { statsFromCommits } from './commits.js';
+import { nodeFetch } from './nodefetch.js';
 
 export { statsFromCommits } from './commits.js';
 
@@ -52,6 +53,8 @@ export async function analyzeRepoApi(repo, { session, conn, workDir, windowDays 
   };
   const onFile = (e, content) => tally.add(e.lang, content);
   const { url, format } = provider.archive(repo, conn);
+  // Archives via plain https: GitLab refuses fetch's Sec-Fetch-Mode header with 406 (src/nodefetch.js).
+  if (api.fetchIsDefault && !api.downloadFetch) api.downloadFetch = nodeFetch;
   const res = await api.download(url);
   if (format === 'zip') {
     await mkdir(workDir, { recursive: true });

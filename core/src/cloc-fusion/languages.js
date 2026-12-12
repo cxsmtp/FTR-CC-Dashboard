@@ -1,4 +1,4 @@
-// From cloc-fusion 1.4.2 (commit f51db42fc68c), MIT licence; this product's own copy.
+// From cloc-fusion 1.7.0 (commit b76fa537f106), MIT licence; this product's own copy.
 // Languages by file extension or name: their category (what counts toward Fusion lines of code by
 // default) and comment syntax, for counting code, comment and blank lines like cloc does.
 //
@@ -121,6 +121,9 @@ export const DEFAULT_EXCLUDED_DIRS = new Set([
   '.gradle', '.mvn', '.idea', '.vscode', '.vs', '__pycache__', '.venv', 'venv', '.tox', '.mypy_cache', '.pytest_cache',
   'site-packages', 'Pods', 'Carthage', 'DerivedData', '.terraform', '.serverless', '_build',
 ]);
+
+/** Other version-control folders: never counted when code comes from folders or archives. */
+export const VCS_DIRS = new Set(['.svn', '.hg', '.bzr', 'CVS', '_darcs', '$tf', '.tf']);
 
 // Files named as minified: excluded unless countMinified is set (then sized by the dense-file rule).
 const MINIFIED = [/\.min\.(js|css)$/i, /[.-]bundle\.js$/i];
