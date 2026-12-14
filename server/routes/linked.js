@@ -154,6 +154,41 @@ export function registerLinked(d) {
     audit.record({ action: 'link.directory', target: 'Kendra', ip: ipOf(req), details: { teams: all.length, people: people.length } });
     return send(res, 200, { at: new Date().toISOString(), teams: all.map((t) => ({ id: t.id, name: t.name, region: t.region ?? '', parentId: t.parentId ?? null, leaderIds: t.leaderIds ?? [] })), people: people.map((p) => ({ ...p, id: iam.byEmail(p.email)?.id })) });
   });
+  // Kendra reads the credit projections of the opportunities it follows, by their Salesforce opportunity ids, with a
+  // pass made for this alone: for each id, the account linked to that opportunity and its projection (the report marked
+  // primary, else the latest), with the credits sold so far. Nothing else of the account leaves.
+  r('GET', '/link/kendra/projections', (req, ctx, body, res) => {
+    if (!ready()) return send(res, 404, { error: 'Not linked.' });
+    try {
+      readPass(String(req.headers['x-link-pass'] ?? ''), { key: view().key, me: 'ftr', from: 'kendra', used, purpose: 'projections' });
+    } catch (error) {
+      audit.record({ action: 'link.projections.refused', ip: ipOf(req), details: { error: error.message } });
+      return send(res, 403, { error: error.message });
+    }
+    req.ccAudited = true;
+    const asked = new Set(String(new URL(req.url, 'http://x').searchParams.get('ids') ?? '').split(',').map((x) => x.trim().slice(0, 15)).filter((x) => /^006[A-Za-z0-9]{12}$/.test(x)).slice(0, 500));
+    const all = new Set(teams.list().map((t) => t.id));
+    const { accounts } = d;
+    const latest = new Map();
+    for (const rep of accounts.reportsOf(all)) {
+      if (!latest.has(rep.customerId)) latest.set(rep.customerId, []);
+      latest.get(rep.customerId).push(rep);
+    }
+    const items = {};
+    for (const a of accounts.list(all)) {
+      const id = String(a.salesforceId ?? '').slice(0, 15);
+      if (!asked.has(id) || a.salesforceKind !== 'opportunity') continue;
+      const own = latest.get(a.id) ?? [];
+      const marked = a.primaryReportId ? own.find((x) => x.id === a.primaryReportId) : null;
+      const p = marked ?? own[0] ?? null;
+      const prev = items[id];
+      // Two accounts on one opportunity: the one with a projection, else the one changed last.
+      if (prev && (prev.total !== null || !p)) continue;
+      items[id] = { account: a.name, total: p ? Math.round(Number(p.totalCredits) || 0) : null, sold: a.soldCredits ?? 0, how: marked ? 'marked' : p ? 'latest' : 'none', at: p?.createdAt ?? null, sharedAt: p?.sharedAt ?? null };
+    }
+    audit.record({ action: 'link.projections', target: 'Kendra', ip: ipOf(req), details: { asked: asked.size, found: Object.keys(items).length } });
+    return send(res, 200, { at: new Date().toISOString(), items });
+  });
   r('GET', '/link/kendra/none', (req, ctx, body, res) => html(res, movePage('/#/login?linked=none', 'Sign in')));
 
   return {
