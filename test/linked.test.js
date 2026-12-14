@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { makePass, readPass } from '../server/link.js';
-import { client, start } from './helpers.js';
+import { client, reportData, sfLink, start } from './helpers.js';
 
 // Linked apps: one sign-in for this command center and Kendra (server/routes/linked.js, server/link.js).
 let env;
@@ -84,6 +84,23 @@ test('Kendra and the FTR command center: signed in to one, signed in to the othe
   assert.ok(!JSON.stringify(dir).includes('passwordHash'), 'nothing secret');
   // A directory pass signs nobody in.
   assert.ok(!(await fetch(`${base}/link/kendra/in?pass=${encodeURIComponent(makePass({ key, from: 'kendra', to: 'ftr', purpose: 'directory', email: 'se1@t.example' }))}`, { redirect: 'manual' })).headers.get('set-cookie'));
+
+  // Kendra reads the credit projection of an opportunity it follows, by its Salesforce id, with a projections pass.
+  const se1 = await client(base, 'se1@t.example');
+  const link = sfLink();
+  const oppId = /\/(006[A-Za-z0-9]+)\//.exec(link)[1];
+  const emea = env.teams.emea.id;
+  const made2 = await se1.post('/api/projections', { name: 'Northwind Media', salesforceUrl: link }, { 'X-Team': emea });
+  const acct = made2.data.customer.id;
+  assert.equal((await se1.post('/api/projections/reports', { customerId: acct, data: reportData(1000, 500) }, { 'X-Team': emea })).status, 200);
+  const ask = (purpose, ids) => fetch(`${base}/link/kendra/projections?ids=${ids}`, { headers: { 'X-Link-Pass': makePass({ key, from: 'kendra', to: 'ftr', purpose }) } });
+  assert.equal((await ask('directory', oppId)).status, 403, 'a directory pass reads no projection');
+  const proj = await (await ask('projections', `${oppId},006AB9999999999,not-an-id`)).json();
+  assert.deepEqual(Object.keys(proj.items), [oppId]);
+  assert.equal(proj.items[oppId].total, 1650);
+  assert.equal(proj.items[oppId].account, 'Northwind Media');
+  assert.equal(proj.items[oppId].sold, 0);
+  assert.ok(!JSON.stringify(proj).includes('salesforce'), 'only the projection leaves');
 
   // In the audit log; and unlinked, nothing more.
   const log = JSON.stringify((await admin.get('/api/audit?limit=200')).data);

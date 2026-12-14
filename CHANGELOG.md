@@ -2,6 +2,13 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.121.00 — 2026-12-14
+
+- **Kendra shows each POV's credit projection.** Kendra asks, with a pass made for this alone, for the projections of
+  the Salesforce opportunities it follows: for each, the account linked to that opportunity, its projection (the report
+  marked primary, else the latest) and the credits sold. Nothing else of the account leaves, and each read is in the
+  audit log.
+
 ## CC-01.120.00 — 2026-12-12
 
 - **Count from git uses cloc-fusion 1.7.0 too**, the same as the page handed out and the reports customers send, so
