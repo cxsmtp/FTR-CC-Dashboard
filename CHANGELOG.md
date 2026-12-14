@@ -2,6 +2,13 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.122.00 — 2026-12-14
+
+- **Kendra finds the projection of an account linked to the Salesforce account too.** An account whose link is the
+  customer's Salesforce account (001…) now stands for the opportunities its sales were won on (006…), and an account
+  kept from before the link's kind was recorded is matched by its opportunity id. The account linked to the
+  opportunity itself comes first.
+
 ## CC-01.121.00 — 2026-12-14
 
 - **Kendra shows each POV's credit projection.** Kendra asks, with a pass made for this alone, for the projections of

@@ -102,6 +102,22 @@ test('Kendra and the FTR command center: signed in to one, signed in to the othe
   assert.equal(proj.items[oppId].sold, 0);
   assert.ok(!JSON.stringify(proj).includes('salesforce'), 'only the projection leaves');
 
+  // An account linked to the Salesforce account (001…): its projection stands for the opportunities its sales were won on.
+  const accLink = `https://acme.lightning.force.com/lightning/r/Account/001AB${'7'.repeat(10)}/view`;
+  const wonOn = sfLink();
+  const wonId = /\/(006[A-Za-z0-9]+)\//.exec(wonOn)[1];
+  const made3 = await se1.post('/api/projections', { name: 'Northwind Media Group', salesforceUrl: accLink }, { 'X-Team': emea });
+  assert.equal(made3.status, 200, JSON.stringify(made3.data));
+  const acct3 = made3.data.customer.id;
+  assert.equal((await se1.post('/api/projections/reports', { customerId: acct3, data: reportData(2000, 0) }, { 'X-Team': emea })).status, 200);
+  assert.equal((await ask('projections', wonId).then((r) => r.json())).items[wonId], undefined, 'no sale on it yet');
+  assert.equal((await se1.post(`/api/cc/accounts/${acct3}/sales`, { credits: 500, date: new Date().toISOString().slice(0, 10), opportunityUrl: wonOn }, { 'X-Team': emea })).status, 200);
+  const viaSale = (await ask('projections', `${wonId},${oppId}`).then((r) => r.json())).items;
+  assert.equal(viaSale[wonId].account, 'Northwind Media Group');
+  assert.ok(viaSale[wonId].total > 0);
+  assert.equal(viaSale[wonId].sold, 500);
+  assert.equal(viaSale[oppId].account, 'Northwind Media', 'the account on the opportunity itself is unchanged');
+
   // In the audit log; and unlinked, nothing more.
   const log = JSON.stringify((await admin.get('/api/audit?limit=200')).data);
   assert.match(log, /auth\.linked\.signin/);

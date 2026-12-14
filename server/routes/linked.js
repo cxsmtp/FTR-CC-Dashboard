@@ -176,15 +176,20 @@ export function registerLinked(d) {
     }
     const items = {};
     for (const a of accounts.list(all)) {
-      const id = String(a.salesforceId ?? '').slice(0, 15);
-      if (!asked.has(id) || a.salesforceKind !== 'opportunity') continue;
+      // The account's own link when it is an opportunity (006…, also on accounts kept from before the kind was
+      // recorded), and the opportunities its sales were won on (an account linked to the Salesforce account).
+      const own15 = String(a.salesforceId ?? '').slice(0, 15);
+      const ids = new Set([...(own15.startsWith('006') ? [own15] : []), ...(a.salesCount ? accounts.accounts.get(a.id)?.sales ?? [] : []).map((x) => String(x.opportunityId ?? '').slice(0, 15))].filter((x) => asked.has(x)));
+      if (!ids.size) continue;
       const own = latest.get(a.id) ?? [];
       const marked = a.primaryReportId ? own.find((x) => x.id === a.primaryReportId) : null;
       const p = marked ?? own[0] ?? null;
-      const prev = items[id];
-      // Two accounts on one opportunity: the one with a projection, else the one changed last.
-      if (prev && (prev.total !== null || !p)) continue;
-      items[id] = { account: a.name, total: p ? Math.round(Number(p.totalCredits) || 0) : null, sold: a.soldCredits ?? 0, how: marked ? 'marked' : p ? 'latest' : 'none', at: p?.createdAt ?? null, sharedAt: p?.sharedAt ?? null };
+      for (const id of ids) {
+        const prev = items[id];
+        // Two accounts on one opportunity: the one with a projection, the account's own link first.
+        if (prev && (prev.total !== null || !p) && !(prev.via === 'sale' && own15 === id && p)) continue;
+        items[id] = { account: a.name, total: p ? Math.round(Number(p.totalCredits) || 0) : null, sold: a.soldCredits ?? 0, how: marked ? 'marked' : p ? 'latest' : 'none', at: p?.createdAt ?? null, sharedAt: p?.sharedAt ?? null, via: own15 === id ? 'account' : 'sale' };
+      }
     }
     audit.record({ action: 'link.projections', target: 'Kendra', ip: ipOf(req), details: { asked: asked.size, found: Object.keys(items).length } });
     return send(res, 200, { at: new Date().toISOString(), items });
