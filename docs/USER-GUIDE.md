@@ -55,6 +55,21 @@ Teams form a tree (Global → EMEA → …). The Admin sets it up under **Teams*
 6. Check the figures: Triage & remediation, the Fusion tab used (**Use this instead** picks which one counts), the extra % and bundles.
 7. **Generate projection report.** It downloads the HTML report, and **Download PDF summary** gives the pages to present. Make as many reports as you need: each is kept.
 
+### Findings already triaged by hand
+
+When the customer's people have already triaged findings in Checkmarx One (Confirmed, Urgent, Not exploitable,
+Proposed not exploitable, or a state of their own), the triage & remediation tab shows **Already triaged by hand**,
+with how many and in which states. Choose:
+
+- **Triage them again with AI** (the default): counted as any other finding.
+- **Leave their triage out**: they are not triaged again; the ones people found real (every state but Not exploitable
+  and Proposed not exploitable) are still remediated.
+
+The report then has a **Manual effort already done** section: how many were triaged by hand, the hours that took (at
+the minutes the Impact assumes, 20 by default), how many were found real, and what the plan does with them. Checkmarx
+One counts states per project, not per severity, so they are spread over each project's open findings by severity.
+It needs a read of Checkmarx One from this version on (Refresh).
+
 ### Impact (beta): soft savings for an account
 
 Off by default, for each account. In the calculator, tick **Impact (beta)** in the account bar:

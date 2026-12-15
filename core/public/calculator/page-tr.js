@@ -41,6 +41,8 @@ export function setupTr(d) {
     const { totalRows, fixedRows } = seriesRows(tr().totals, tr().fixed);
     const analysis = analyse(totalRows, fixedRows, tr().lookbackMonths);
     if (!analysis) return null;
+    // Triaged by hand in Checkmarx One (a read that counted states): what the plan does with it is the SE's choice.
+    analysis.manual = tr().totals.meta?.manual ?? null;
     // Fusion's extra findings are SAST's: its own part of the read, when the read told engines apart.
     const sastRows = tr().totals.sast && tr().fixed.sast ? seriesRows(tr().totals, tr().fixed, 'sast') : null;
     const sast = sastRows ? analyse(sastRows.totalRows, sastRows.fixedRows, tr().lookbackMonths) : null;
@@ -199,6 +201,27 @@ export function setupTr(d) {
         </div>`;
   }
 
+  /**
+   * Findings people already triaged by hand in Checkmarx One: how many, by state, and the choice of triaging them
+   * again with AI (counted as any other: the default) or leaving their triage out (those found real still remediated).
+   */
+  const STATE_NAMES = { CONFIRMED: 'Confirmed', URGENT: 'Urgent', NOT_EXPLOITABLE: 'Not exploitable', PROPOSED_NOT_EXPLOITABLE: 'Proposed not exploitable' };
+  function manualPanel(projection) {
+    const m = projection.manual;
+    if (!m) return '';
+    const states = Object.entries(m.byState).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${STATE_NAMES[k] ?? k.toLowerCase().replace(/_/g, ' ')} ${num(n)}`).join(' · ');
+    const left = projection.totals.handTriaged;
+    return `<section class="panel calc-manual">
+      <div class="calc-section-head"><h2>Already triaged by hand <span class="hint">${num(m.triaged)} of ${num(m.open)} findings, in ${num(m.projects)} project${m.projects === 1 ? '' : 's'}</span></h2></div>
+      <p class="calc-manual-states">${esc(states)}<small>Checkmarx One counts these per project, not per severity: they are spread over each project's open findings by severity.</small></p>
+      <div class="calc-manual-pick calc-edit" role="radiogroup" aria-label="Findings already triaged by hand">
+        <label class="check"><input type="radio" name="calc-manual" value="ai"${m.mode === 'ai' ? ' checked' : ''} /><span><b>Triage them again with AI</b><small>Counted as any other finding.</small></span></label>
+        <label class="check"><input type="radio" name="calc-manual" value="exclude"${m.mode === 'exclude' ? ' checked' : ''} /><span><b>Leave their triage out</b><small>Not triaged again; the ${num(m.real)} found real are still remediated.</small></span></label>
+      </div>
+      ${m.mode === 'exclude' ? `<p class="hint">Left out of triage now: ${num(left)} of the backlog counted.</p>` : ''}
+    </section>`;
+  }
+
   function renderTr() {
     if (!c.open) return;
     renderSlots();
@@ -247,6 +270,7 @@ export function setupTr(d) {
         </div>
         ${A.includeFuture ? `<p class="hint calc-pace-note"><b>New findings counted</b>: 100% counts as many new findings a month as the last ${num(tr().lookbackMonths)} months had (${num(P.arrivals)} a month), 50% half as many, 0% none. Lower it when the customer expects fewer new findings, raise it when more code or projects are coming.</p>` : ''}
       </section>
+      ${manualPanel(projection)}
       <details class="panel calc-edit calc-custom" open>
         <summary><h2>Customize per severity</h2><span class="hint">How many of the backlog to triage, the false positives expected, and the credits each step takes. Everything starts from the defaults.</span></summary>
         <label class="calc-fp-one" title="Your estimate for this customer: the share of findings triaged that are false positives (triaged, never remediated). The same for every severity."><span>False positives</span><input type="number" min="0" max="100" step="1" inputmode="decimal" value="${esc(fpOne())}" data-fp-one aria-label="False positives % (every severity)" /><span>%</span></label>
@@ -565,6 +589,11 @@ export function setupTr(d) {
       const v = Math.min(100, Math.max(0, amount(event.target.value) ?? DEFAULT_TR.fpPercent.Critical));
       c.open.tr = { ...tr(), fpPercent: Object.fromEntries(SEVERITIES.map((s) => [s, v])) };
       for (const s of SEVERITIES) if (c.draft?.[s]) c.draft[s].fpPercent = v;
+      save({ tr: c.open.tr });
+      return renderTr();
+    }
+    if (event.target.name === 'calc-manual') {
+      c.open.tr = { ...tr(), ...aheadSettings({ ...tr(), manualTriage: event.target.value }) };
       save({ tr: c.open.tr });
       return renderTr();
     }

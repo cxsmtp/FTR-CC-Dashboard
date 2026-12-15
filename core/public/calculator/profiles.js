@@ -61,9 +61,29 @@ function series(value) {
       // The scan origins whose scans were counted ([] = every one), and whether the read could tell them apart.
       origins: cleanOrigins(meta.origins) ?? [],
       originSplit: meta.originSplit !== false,
+      // Triaged by hand in Checkmarx One, as the read counted it (see core/src/projections.js manualTriage).
+      ...(cleanManual(meta.manual) ? { manual: cleanManual(meta.manual) } : {}),
       // Loaded from a report: the report's own week-by-week rates, as its chart drew them (a rebuilt series has none).
       ...(meta.layout === 'report' ? { weekly: reportWeekly(meta.weekly) } : {}),
     },
+  };
+}
+
+/** What was triaged by hand: counts, state names (letters, digits and _), and per severity {triaged, real}. */
+export function cleanManual(value) {
+  if (!value || typeof value !== 'object') return null;
+  const n = (v) => Math.max(0, Math.min(1e9, finite(v, 0)));
+  const triaged = n(value.triaged);
+  if (!triaged) return null;
+  const byState = {};
+  for (const [k, v] of Object.entries(value.byState && typeof value.byState === 'object' ? value.byState : {}).slice(0, 30)) if (/^[A-Z0-9_]{1,40}$/.test(k) && n(v)) byState[k] = n(v);
+  return {
+    projects: n(value.projects),
+    open: n(value.open),
+    triaged,
+    real: Math.min(triaged, n(value.real)),
+    byState,
+    bySeverity: Object.fromEntries(SEVERITIES.map((s) => [s, { triaged: n(value.bySeverity?.[s]?.triaged), real: n(value.bySeverity?.[s]?.real) }])),
   };
 }
 

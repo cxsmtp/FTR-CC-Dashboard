@@ -108,6 +108,15 @@ export function countersOf(summary) {
       add(fresh, c?.severity, c?.counter);
       add(own.fresh, c?.severity, c?.counter);
     }
+    // Its findings by triage state (TO_VERIFY: not triaged yet; CONFIRMED, URGENT, NOT_EXPLOITABLE,
+    // PROPOSED_NOT_EXPLOITABLE or a tenant's own state: triaged by someone). Checkmarx One does not split them by severity.
+    for (const c of Array.isArray(counters.stateCounters) ? counters.stateCounters : []) {
+      const state = String(c?.state ?? '').trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_').slice(0, 40);
+      const value = wholeNumber(c?.counter);
+      if (!state || !value) continue;
+      own.states ??= {};
+      own.states[state] = (own.states[state] ?? 0) + value;
+    }
   }
   return { total, fresh, byEngine };
 }
@@ -237,6 +246,7 @@ export function weeklyBacklog(perProject, summaries, { now = Date.now(), weeks =
   let scansUsed = 0;
   // Each project's own weeks, per engine, so the backlog of any set of projects and engines can be added up later.
   const byProject = new Map();
+  const triageOf = [];
   for (const { project, scans, before } of perProject) {
     const timeline = [...(before ? [before] : []), ...[...scans].reverse()].filter((scan) => summaries.has(scan.id) && Number.isFinite(at(scan)));
     if (!timeline.length) continue;
@@ -259,12 +269,63 @@ export function weeklyBacklog(perProject, summaries, { now = Date.now(), weeks =
     // Where its scans came from (o). Scanned from more than one, it keeps its scans in short too (x), so its
     // weeks can be worked out again from the scans of only some of them (seriesFor).
     const origins = [...new Set(line.map((x) => x.origin))].sort();
-    const own = { e, scans: line.length, o: origins, ...(origins.length > 1 ? { x: line.map((x) => packScan(x, origins)) } : {}) };
+    const s = latestStates(line);
+    const own = { e, scans: line.length, o: origins, ...(origins.length > 1 ? { x: line.map((x) => packScan(x, origins)) } : {}), ...(s ? { s } : {}) };
     if (project?.id) byProject.set(String(project.id), own);
+    triageOf.push(own);
   }
   const days = ends.map((t) => new Date(t).toISOString().slice(0, 10));
   const sast = (part) => (sastKnown ? { sast: part } : {});
-  return { totals: { weeks: days, bySeverity: totals, ...sast(sastTotals) }, fixed: { weeks: days, bySeverity: fixed, ...sast(sastFixed) }, scans: scansUsed, byProject, engines: scope ?? [] };
+  return { totals: { weeks: days, bySeverity: totals, ...sast(sastTotals) }, fixed: { weeks: days, bySeverity: fixed, ...sast(sastFixed) }, scans: scansUsed, byProject, engines: scope ?? [], manual: manualTriage(triageOf, scope) };
+}
+
+/** A project's triage states now: per engine, those of the latest of its scans that reports them. */
+function latestStates(line) {
+  const out = {};
+  for (const x of line) for (const [engine, c] of Object.entries(x.by)) if (c?.states) out[engine] = c.states;
+  return Object.keys(out).length ? out : null;
+}
+
+const NOT_REAL = new Set(['NOT_EXPLOITABLE', 'PROPOSED_NOT_EXPLOITABLE']);
+/**
+ * What people already triaged by hand in Checkmarx One, in these projects' backlog (the engines counted): how many,
+ * by state, and how many of them are real (every triaged state but Not exploitable and Proposed not exploitable).
+ * Checkmarx One counts states without severities, so each project's triaged share of an engine is spread over that
+ * engine's open findings by severity (bySeverity: {triaged, real}). Null when no scan said its states.
+ */
+export function manualTriage(projects, scope = null) {
+  const bySeverity = Object.fromEntries(SEVERITIES.map((s) => [s, { triaged: 0, real: 0 }]));
+  const byState = {};
+  let known = 0;
+  let triaged = 0;
+  let real = 0;
+  let open = 0;
+  for (const own of projects) {
+    if (!own?.s || !own.e) continue;
+    let told = false;
+    for (const [engine, states] of Object.entries(own.s)) {
+      const pair = own.e[engine];
+      if (!pair || !counted(engine, scope)) continue;
+      const all = Object.values(states).reduce((a, b) => a + (Number(b) || 0), 0);
+      if (!all) continue;
+      told = true;
+      const done = all - (Number(states.TO_VERIFY) || 0);
+      const sure = done - [...NOT_REAL].reduce((a, k) => a + (Number(states[k]) || 0), 0);
+      open += all;
+      triaged += done;
+      real += sure;
+      for (const [state, n] of Object.entries(states)) if (state !== 'TO_VERIFY') byState[state] = (byState[state] ?? 0) + (Number(n) || 0);
+      for (const sev of SEVERITIES) {
+        const now = Number(pair.t?.[sev]?.at?.(-1)) || 0;
+        bySeverity[sev].triaged += (now * done) / all;
+        bySeverity[sev].real += (now * sure) / all;
+      }
+    }
+    if (told) known += 1;
+  }
+  if (!known) return null;
+  const tenth = (n) => Math.round(n * 10) / 10;
+  return { projects: known, open, triaged, real, byState, bySeverity: Object.fromEntries(SEVERITIES.map((s) => [s, { triaged: tenth(bySeverity[s].triaged), real: tenth(bySeverity[s].real) }])) };
 }
 
 /** A project's weeks from its scans from these origins only (its scans kept in short: see weeklyBacklog). */
@@ -293,6 +354,7 @@ export function seriesFor(read, ids, engines = null, origins = null) {
   const ends = weekEnds(Date.parse(read?.readAt ?? '') || Date.now(), weeks.length);
   let projects = 0;
   let scans = 0;
+  const counted_ = [];
   // A read made before engines were told apart counts every engine: said, so the page can ask for a new read.
   let engineSplit = true;
   // The same for a read made before scan origins were recorded: it counts every scan.
@@ -318,6 +380,7 @@ export function seriesFor(read, ids, engines = null, origins = null) {
     }
     projects += 1;
     scans += wholeNumber(own.scans) ?? 0;
+    counted_.push(own);
     if (own.e && typeof own.e === 'object') {
       for (const [engine, pair] of Object.entries(own.e)) {
         if (!counted(engine, scope)) continue;
@@ -335,7 +398,8 @@ export function seriesFor(read, ids, engines = null, origins = null) {
     }
   }
   // The scan origins counted ([] = every one).
-  const meta = { source: 'cxone', readAt: read?.readAt ?? null, projects, scans, scoped: true, engines: scope ?? [], engineSplit, origins: wanted ? [...wanted].sort() : [], originSplit };
+  const manual = manualTriage(counted_, scope);
+  const meta = { source: 'cxone', readAt: read?.readAt ?? null, projects, scans, scoped: true, engines: scope ?? [], engineSplit, origins: wanted ? [...wanted].sort() : [], originSplit, ...(manual ? { manual } : {}) };
   // SAST's own part, for Fusion's extra findings.
   const sast = (part) => (sastKnown ? { sast: part } : {});
   return { totals: { weeks, bySeverity: totals, ...sast(sastTotals), meta }, fixed: { weeks, bySeverity: fixed, ...sast(sastFixed), meta } };
@@ -358,7 +422,7 @@ export class TenantReadStore {
     const series = {};
     // Per engine (own.e); a read saved before engines were told apart has t and f, every engine together.
     // Where its scans came from (o) and, scanned from several, its scans in short (x): see weeklyBacklog.
-    for (const [id, own] of byProject ?? []) series[id] = own.e ? { scans: own.scans, e: own.e, ...(own.o ? { o: own.o } : {}), ...(own.x ? { x: own.x } : {}) } : { scans: own.scans, t: own.t, f: own.f };
+    for (const [id, own] of byProject ?? []) series[id] = own.e ? { scans: own.scans, e: own.e, ...(own.o ? { o: own.o } : {}), ...(own.x ? { x: own.x } : {}), ...(own.s ? { s: own.s } : {}) } : { scans: own.scans, t: own.t, f: own.f };
     const value = { readAt, weeks, series };
     // No file: kept in memory only (the standalone calculator's launcher).
     if (this.#file) writeJson(this.#file, value);
@@ -543,7 +607,7 @@ export async function readTenant(client, { concurrency = 8, now = Date.now(), we
   // Triage & remediation: the weeks, from the scans' summaries. The tenant's own totals count SAST and SCA,
   // the engines AI Triage and Remediation act on; a scope with other engines is added up from each project's engines (seriesFor).
   const weekly = weeklyBacklog(perProject, summaries, { now, weeks, engines: DEFAULT_ENGINES });
-  const meta = metaOf(projects.length, weekly.scans, weekly.engines);
+  const meta = { ...metaOf(projects.length, weekly.scans, weekly.engines), ...(weekly.manual ? { manual: weekly.manual } : {}) };
   return {
     projects: rows,
     limited,

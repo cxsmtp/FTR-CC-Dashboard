@@ -161,6 +161,9 @@ export function aheadSettings(value = {}) {
   const pct = (x, fallback, hi) => clamp(amount(x) ?? fallback, 0, hi);
   return {
     includeFuture: v.includeFuture === undefined ? DEFAULT_TR.includeFuture : v.includeFuture !== false,
+    // Findings already triaged by hand in Checkmarx One: triaged again by AI ('ai', the default: counted as any other),
+    // or their triage left out ('exclude': the ones found real are still remediated).
+    manualTriage: v.manualTriage === 'exclude' ? 'exclude' : 'ai',
     fusionUpliftPercent: pct(v.fusionUpliftPercent, DEFAULT_TR.fusionUpliftPercent, 300),
     aiDeclinePercent: pct(v.aiDeclinePercent, DEFAULT_TR.aiDeclinePercent, 90),
     newPacePercent: pct(v.newPacePercent, DEFAULT_TR.newPacePercent, 300),
@@ -253,7 +256,7 @@ export function trProjection(analysis, plan = {}, { months = 12, fusion = false,
   // Months' worth of new findings: the period, falling with AI, at the share of the trend's pace chosen.
   const paced = (aheadMonths(period, ahead.aiDeclinePercent) * ahead.newPacePercent) / 100;
   const rows = {};
-  const keys = ['backlog', 'selected', 'arrivals', 'future', 'fusionBase', 'fusionExtra', 'toTriage', 'truePositives', 'triageCredits', 'remediationCredits', 'credits', 'backlogCredits', 'aheadCredits', 'backlogAfter'];
+  const keys = ['backlog', 'selected', 'arrivals', 'future', 'fusionBase', 'fusionExtra', 'handTriaged', 'handReal', 'toTriage', 'truePositives', 'triageCredits', 'remediationCredits', 'credits', 'backlogCredits', 'aheadCredits', 'backlogAfter'];
   const totals = Object.fromEntries(keys.map((k) => [k, 0]));
   for (const s of SEVERITIES) {
     const backlog = analysis?.perSeverity[s].current ?? 0;
@@ -270,16 +273,23 @@ export function trProjection(analysis, plan = {}, { months = 12, fusion = false,
     const fusionBase = chosen * part(sast?.perSeverity[s].current ?? 0, backlog) + future * part(sast?.perSeverity[s].arrivals ?? 0, analysis?.perSeverity[s].arrivals ?? 0);
     const fusionExtra = fusion ? (fusionBase * ahead.fusionUpliftPercent) / 100 : 0;
     const reported = chosen + future + fusionExtra;
-    const toTriage = reported;
-    const truePositives = reported * (1 - fp / 100);
+    // Triaged by hand already, in the share of this severity's backlog chosen. Left out: not triaged again; those
+    // found real are remediated all the same (the false-positive share does not apply to them: they are known).
+    const hand = analysis?.manual?.bySeverity?.[s];
+    const handTriaged = ahead.manualTriage === 'exclude' && hand ? Math.min(chosen, (Number(hand.triaged) || 0) * share) : 0;
+    const handReal = ahead.manualTriage === 'exclude' && hand ? Math.min(handTriaged, (Number(hand.real) || 0) * share) : 0;
+    const toTriage = reported - handTriaged;
+    const truePositives = (reported - handTriaged) * (1 - fp / 100) + handReal;
     const triageCredits = toTriage * triageCost;
     const remediationCredits = truePositives * remediationCost;
-    const backlogCredits = chosen * triageCost + chosen * (1 - fp / 100) * remediationCost;
-    const row = { backlog, selected: chosen, share, arrivals, future, fusionBase, fusionExtra, toTriage, truePositives, triageCost, fp, remediationCost, triageCredits, remediationCredits, credits: triageCredits + remediationCredits, backlogCredits, aheadCredits: triageCredits + remediationCredits - backlogCredits, backlogAfter: backlog - chosen };
+    const backlogCredits = (chosen - handTriaged) * triageCost + (chosen - handTriaged) * (1 - fp / 100) * remediationCost + handReal * remediationCost;
+    const row = { backlog, selected: chosen, share, arrivals, future, fusionBase, fusionExtra, handTriaged, handReal, toTriage, truePositives, triageCost, fp, remediationCost, triageCredits, remediationCredits, credits: triageCredits + remediationCredits, backlogCredits, aheadCredits: triageCredits + remediationCredits - backlogCredits, backlogAfter: backlog - chosen };
     rows[s] = row;
     for (const k of keys) totals[k] += row[k];
   }
-  return { rows, totals, months: period, paced, ahead, fusion: Boolean(fusion), sastOnly: Boolean(sast) };
+  // What people triaged by hand in Checkmarx One, and what this plan does with it (for the tab and the report).
+  const manual = analysis?.manual?.triaged > 0 ? { ...analysis.manual, mode: ahead.manualTriage } : null;
+  return { rows, totals, months: period, paced, ahead, fusion: Boolean(fusion), sastOnly: Boolean(sast), manual };
 }
 
 const addMonths = (month, n) => {

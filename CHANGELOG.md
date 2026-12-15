@@ -2,6 +2,18 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.123.00 — 2026-12-15
+
+- **Findings already triaged by hand.** A read of Checkmarx One now counts the findings people already triaged
+  (Confirmed, Urgent, Not exploitable, Proposed not exploitable, or a tenant's own state), in the projects and
+  engines counted.
+  - **Triage & remediation tab:** "Already triaged by hand", with how many and their states, and a choice:
+    **triage them again with AI** (the default: the figures are as before) or **leave their triage out** (not
+    triaged again; those people found real are still remediated). Kept with the account.
+  - **Report:** "Manual effort already done": how many, the hours that took (at the Impact's minutes per finding),
+    how many were found real, the states, and what the plan does with them. Its levers keep the choice.
+  - Checkmarx One counts states per project, not per severity: they are spread over each project's open findings by
+    severity, and the page and report say so. Accounts read before this version show it after their next Refresh.
 ## CC-01.122.00 — 2026-12-14
 
 - **Kendra finds the projection of an account linked to the Salesforce account too.** An account whose link is the

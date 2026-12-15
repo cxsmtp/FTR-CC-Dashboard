@@ -1818,3 +1818,10 @@ td:has(> .sb-eng) { white-space: nowrap; }
 .calc-seg-est { background: #7c3aed; }
 .calc-mix-key.calc-mix-est .calc-mix-sw { background: #7c3aed; }
 .calc-est-tag { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; border: 1px solid #7c3aed; color: #7c3aed; vertical-align: 1px; }
+
+/* Already triaged by hand (triage & remediation tab): the choice of triaging them again with AI or leaving them out. */
+.calc-manual-pick { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 10px 0 4px; }
+.calc-manual-pick .check { display: flex; gap: 8px; align-items: flex-start; flex: 1 1 260px; min-width: 0; }
+.calc-manual-pick small { display: block; color: var(--muted); }
+.calc-manual-states { margin: 4px 0 0; color: var(--text); }
+.calc-manual-states small { display: block; color: var(--muted); margin-top: 2px; }

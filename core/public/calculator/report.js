@@ -11,7 +11,7 @@
 
 import { describeEngines } from '../engines.js';
 import { NEXTGEN_ACCENTS, lookPalette, reportLook } from '../look.js';
-import { FREQUENCIES, SEVERITIES, cleanScope, creditSummary, fusionTotal, trCreditsOf } from './model.js';
+import { FREQUENCIES, IMPACT_DEFAULTS, SEVERITIES, cleanScope, creditSummary, fusionTotal, trCreditsOf } from './model.js';
 import { allSections, moneyText, sectionHtml } from './explain.js';
 import { SEVERITY_COLOURS, backlogTrendChart, debtFixChart, forecastChart, monthLabel, ratesChart, severityChart, severityCharts } from './charts.js';
 
@@ -250,6 +250,30 @@ ${row(`${w('Comparable accounts')}${e.own ? ` (${num(e.own.accounts)})` : ''}`, 
 ${row(`${w('Industry standard')}: ${esc(w(e.industry))}`, e.standard)}
 </tbody></table></div>
 <p class="sub">${e.priorSast === false ? w('The figure in bold is the high end of the range: code that no static analysis has looked at before sits there.') : w('The figure in bold is the typical one, for code that static analysis has looked at before.')} ${w('Over')} ${num(e.months)} ${w('months')}: ${w('every finding triaged and the true ones remediated; the findings still to come are counted on the code that is still being changed.')}</p>
+</section>`;
+}
+
+/**
+ * The manual effort already in the backlog: findings people triaged by hand in Checkmarx One (the read counts their
+ * states), the hours that took (at the minutes the Impact assumes, or its default), and what this plan does with them.
+ */
+const STATE_WORDS = { CONFIRMED: 'Confirmed', URGENT: 'Urgent', NOT_EXPLOITABLE: 'Not exploitable', PROPOSED_NOT_EXPLOITABLE: 'Proposed not exploitable' };
+function manualSection(data, L) {
+  const m = data.tr?.manual;
+  if (!m || !(m.triaged > 0)) return '';
+  const { w, num } = L;
+  const minutes = Number(data.impact?.tr?.settings?.triageMinutes) || IMPACT_DEFAULTS.triageMinutes;
+  const hours = (m.triaged * minutes) / 60;
+  const states = Object.entries(m.byState ?? {}).sort((a, b) => b[1] - a[1]);
+  const left = data.tr.totals?.handTriaged ?? 0;
+  return `<section class="manual"><h2>${w('Manual effort already done')}</h2>
+<div class="cards">
+<div class="card"><h3>${w('Triaged by hand')}</h3><p class="figure">${num(m.triaged)}</p><p class="sub">${w('of {0} findings, in {1} projects', num(m.open), num(m.projects))}</p></div>
+<div class="card"><h3>${w('Hours of manual triage')}</h3><p class="figure">${num(hours)}</p><p class="sub">${w('at {0} minutes a finding', num(minutes))}</p></div>
+<div class="card"><h3>${w('Found real')}</h3><p class="figure">${num(m.real)}</p><p class="sub">${w('confirmed by people, to remediate')}</p></div>
+</div>
+${states.length ? `<div class="table-wrap"><table><thead><tr><th>${w('State in Checkmarx One')}</th><th class="num">${w('Findings')}</th></tr></thead><tbody>${states.map(([k, n]) => `<tr><td>${esc(w(STATE_WORDS[k] ?? k.toLowerCase().replace(/_/g, ' ')))}</td><td class="num">${num(n)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+<p class="sub">${m.mode === 'exclude' ? w('In this plan their triage is left out: {0} findings of the backlog counted are not triaged again, and those found real are still remediated.', num(left)) : w('In this plan AI Triage looks at them again, with every other finding: their triage is counted in the credits.')} ${w('Checkmarx One counts triage states per project, not per severity: they are spread over each project\'s open findings by severity.')}</p>
 </section>`;
 }
 
@@ -546,7 +570,7 @@ h2{margin:0 0 12px;font-size:18px;font-weight:600} h3{margin:18px 0 6px;font-siz
 .card{border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
 .card h3{margin:0 0 8px}
 .figure{margin:0 0 6px;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums} .figure span{font-size:13px;color:var(--muted);font-weight:400}
-.est-tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;border:1px solid #7c3aed;color:#7c3aed;margin-left:4px;vertical-align:1px} .answer-est{display:block;margin-top:6px;font-size:13px;color:#6d28d9} .estimate{margin-top:28px;padding:18px 20px;border:1px dashed var(--line,#cbd5e1);border-radius:12px} .estimate .beta{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid currentColor;vertical-align:middle;opacity:.75} .estimate .note{margin:6px 0 10px} .estimate table{width:100%} .impact .cards{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))} .impact-tile h3{font-size:13px;color:var(--muted);font-weight:500} .impact-tile.gold .figure{color:var(--gold)} .lv-num[data-fixed]{background:transparent;border-color:transparent;pointer-events:none;color:var(--ink)} .beta-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a4b00;background:#ffe2a8;border:1px solid #f0b443;vertical-align:middle} .impact-tile.beta{border-style:dashed} .beta-note{border-left:3px solid #f0b443;padding-left:10px} .impact .figure{overflow-wrap:anywhere} .impact-part{margin:22px 0 4px;font-size:16px} .impact>.cards+.cards{margin-top:12px}
+.est-tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;border:1px solid #7c3aed;color:#7c3aed;margin-left:4px;vertical-align:1px} .answer-est{display:block;margin-top:6px;font-size:13px;color:#6d28d9} .manual{margin-top:28px} .manual .cards{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))} .manual .table-wrap{margin-top:16px} .manual table{min-width:min(100%,420px);width:auto} .manual table :is(th,td){text-align:left;padding-right:40px} .manual > .sub{margin-top:12px} .estimate{margin-top:28px;padding:18px 20px;border:1px dashed var(--line,#cbd5e1);border-radius:12px} .estimate .beta{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid currentColor;vertical-align:middle;opacity:.75} .estimate .note{margin:6px 0 10px} .estimate table{width:100%} .impact .cards{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))} .impact-tile h3{font-size:13px;color:var(--muted);font-weight:500} .impact-tile.gold .figure{color:var(--gold)} .lv-num[data-fixed]{background:transparent;border-color:transparent;pointer-events:none;color:var(--ink)} .beta-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a4b00;background:#ffe2a8;border:1px solid #f0b443;vertical-align:middle} .impact-tile.beta{border-style:dashed} .beta-note{border-left:3px solid #f0b443;padding-left:10px} .impact .figure{overflow-wrap:anywhere} .impact-part{margin:22px 0 4px;font-size:16px} .impact>.cards+.cards{margin-top:12px}
 .sevs{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font-size:13px}
 .sevs li{display:flex;align-items:center;gap:6px} .sevs i{width:8px;height:8px;border-radius:2px;display:inline-block} .sevs b{margin-inline-start:auto;font-variant-numeric:tabular-nums;font-weight:500}
 table.calc{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
@@ -788,6 +812,7 @@ export function reportMain(raw, { t, lang = 'en', live = null } = {}) {
   return `${answer(data, sum, L)}
 ${live ? leversPanel(data, live, L) : ''}
 ${story(data, L)}
+${manualSection(data, L)}
 ${impactSection(data, L)}
 ${estimateSection(data, L)}
 ${assumptions(data, sum, L)}

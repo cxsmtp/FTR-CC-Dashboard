@@ -37,6 +37,7 @@ export function trReport(analysis, projection, { recent = null, weekly = null } 
     ahead: projection.ahead,
     rows: projection.rows,
     totals: projection.totals,
+    manual: projection.manual ?? null,
     analysis: {
       ...Object.fromEntries(SEVERITIES.map((s) => [s, debtFigures(analysis.perSeverity[s])])),
       total: debtFigures(analysis.total),
@@ -125,6 +126,7 @@ export function leverInputs({ analysis = null, sast = null, plan = {}, months = 
             aiDeclinePercent: plan.aiDeclinePercent,
             newPacePercent: plan.newPacePercent,
             fusionUpliftPercent: plan.fusionUpliftPercent,
+            manualTriage: plan.manualTriage,
           },
         }
       : null,
