@@ -194,6 +194,7 @@ test('CSV exports cannot carry spreadsheet formulas', async () => {
   const vp = await client(env.base, 'vp@t.example');
   const csv = (await vp.get('/api/export/accounts.csv')).data;
   assert.match(csv, /'=HYPERLINK/);
+  assert.match(csv, /^\uFEFF?Opportunity,Team,Accountable SE,/, 'the columns say opportunity, as the pages do');
 });
 
 test('the hosted calculator page: its own scripts only, the same for everyone (cached), settings from the API', async () => {

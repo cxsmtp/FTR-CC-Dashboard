@@ -2,6 +2,12 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.126.00 — 2026-12-16
+
+- **The CSV exports say Opportunity too.** The opportunities export's first column and the reports export's
+  Opportunity column were called Account; the opportunities export now downloads as opportunities.csv. The other
+  columns, and what is in them, are unchanged.
+
 ## CC-01.125.00 — 2026-12-16
 
 - **Accounts are now Opportunities, as in Kendra.** The menu, the pages, the calculator, the guides and the messages
