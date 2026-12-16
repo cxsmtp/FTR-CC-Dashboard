@@ -95,12 +95,12 @@ export function registerEstimate(d) {
     if (body?.freeze === true) {
       cache = null;
       const b = live().bench;
-      if (b.all.accounts < MIN_ACCOUNTS) throw fail(409, `Figures can be frozen once ${MIN_ACCOUNTS} accounts feed them (there are ${b.all.accounts}).`);
+      if (b.all.accounts < MIN_ACCOUNTS) throw fail(409, `Figures can be frozen once ${MIN_ACCOUNTS} opportunities feed them (there are ${b.all.accounts}).`);
       e.frozen = { at: new Date().toISOString(), by: ctx.user.name, all: figuresOf(b.all), industries: Object.fromEntries(Object.entries(b.industries).map(([k, v]) => [k, figuresOf(v)])) };
-      said.push(`frozen at ${e.frozen.all.accounts} accounts`);
+      said.push(`frozen at ${e.frozen.all.accounts} opportunities`);
     } else if (body?.freeze === false) {
       e.frozen = null;
-      said.push('follows the accounts again');
+      said.push('follows the opportunities again');
     }
     if (body?.standards && typeof body.standards === 'object') {
       const next = { ...(e.standards ?? {}) };
@@ -133,7 +133,7 @@ export function registerEstimate(d) {
   r('POST', '/api/estimate', adminOnly, (req, ctx, body) => {
     const { counted } = live();
     const from = body?.accountId ? counted.find((c) => c.id === String(body.accountId)) : null;
-    if (body?.accountId && !from) throw fail(404, 'That account has no counted code to estimate from.');
+    if (body?.accountId && !from) throw fail(404, 'That opportunity has no counted code to estimate from.');
     const lines = from ? from.lines : Number(body?.lines);
     if (!(lines >= 1000 && lines <= 5e9)) throw fail(400, 'Give the lines of code: 1,000 or more.');
     const months = Math.min(60, Math.max(1, Math.round(Number(body?.months) || 12)));
@@ -143,7 +143,7 @@ export function registerEstimate(d) {
     const out = both({ lines, months, includeNew, activeShare: from?.activeShare ?? null, industry });
     // By hand: the Admin's own findings per 1,000 lines for this one run.
     const typed = density ? estimate({ lines, months, includeNew: includeNew && out.have >= MIN_ACCOUNTS, activeShare: from?.activeShare ?? null }, figuresFor('', stateNow()).own, { rates: trRates(), density }) : null;
-    if (!out.own && !out.standard && !typed) throw fail(409, `An estimate needs ${MIN_ACCOUNTS} accounts with code and findings from Checkmarx One (there are ${out.have}), a standard typed for the industry, or your own findings per 1,000 lines.`);
+    if (!out.own && !out.standard && !typed) throw fail(409, `An estimate needs ${MIN_ACCOUNTS} opportunities with code and findings from Checkmarx One (there are ${out.have}), a standard typed for the industry, or your own findings per 1,000 lines.`);
     record(ctx, req, 'estimate.run', from?.name ?? `${Math.round(lines)} lines`, { lines: Math.round(lines), months, industry, byHand: Boolean(density), accounts: out.have, frozen: Boolean(out.frozenAt) });
     return { ...out, typed, lines: Math.round(lines), months, includeNew, account: from ? { id: from.id, name: from.name } : null, code: from ? { repositories: from.repositories, commits: from.commits, developers: from.developers, activeShare: from.activeShare } : null };
   });
@@ -169,7 +169,7 @@ export function registerEstimate(d) {
     const months = Math.min(60, Math.max(1, Math.round(Number(body?.months) || 12)));
     const priorSast = body?.priorSast !== false;
     const out = both({ lines: code.lines, months, includeNew: true, activeShare: code.activeShare, industry });
-    if (!out.own && !out.standard) throw fail(409, industry ? `There are too few accounts to estimate from yet (${out.have} of ${out.needed}), and no standard is set for ${industry}: ask an Admin.` : `There are too few accounts to estimate from yet (${out.have} of ${out.needed}): choose the customer’s industry to use its standard.`);
+    if (!out.own && !out.standard) throw fail(409, industry ? `There are too few opportunities to estimate from yet (${out.have} of ${out.needed}), and no standard is set for ${industry}: ask an Admin.` : `There are too few opportunities to estimate from yet (${out.have} of ${out.needed}): choose the customer’s industry to use its standard.`);
     const slim = (e) => (e ? { accounts: e.accounts, source: e.source ?? 'accounts', ...Object.fromEntries(['low', 'typical', 'high'].map((l) => [l, e[l]])) } : null);
     const est = {
       industry,

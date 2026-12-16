@@ -64,7 +64,7 @@ export async function aboutHtml() {
   const accepted = me.terms?.accepted;
   return `<div class="panel about">
       <h2>About ${esc(b.appName ?? 'FTR Credits')} ${esc(b.tagline ?? 'Command Center')}</h2>
-      <p class="muted">Where every Sales Engineer works out the credits an account needs, keeps each projection report and what was shared with the customer, and where leaders see the whole picture across every team and region.</p>
+      <p class="muted">Where every Sales Engineer works out the credits an opportunity needs, keeps each projection report and what was shared with the customer, and where leaders see the whole picture across every team and region.</p>
       <dl class="about-facts">
         <div><dt>Version</dt><dd>${esc(me.versionLabel)} <span class="muted">(${esc(me.version)})</span>${can('system.update') ? ' · <a href="#/admin/updates">Versions and updates</a>' : ''}</dd></div>
         <div><dt>Licence</dt><dd>PolyForm Internal Use 1.0.0 · <button type="button" class="link" data-doc="license">read it</button></dd></div>

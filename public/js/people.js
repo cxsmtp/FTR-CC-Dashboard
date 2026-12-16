@@ -149,7 +149,7 @@ export function peopleTable(d) {
         const body = sel.dataset.inline === 'role' ? { role: sel.value } : { teamId: sel.value };
         try {
           const r = await api(`/api/people/${encodeURIComponent(u.id)}`, { method: 'PUT', body });
-          toast(`${u.name}: ${sel.dataset.inline === 'role' ? 'role' : 'team'} changed to ${sel.selectedOptions[0].textContent}.${r.accountsMoved ? ` Their ${num(r.accountsMoved)} account${r.accountsMoved === 1 ? '' : 's'} moved with them.` : ''}`, 'ok');
+          toast(`${u.name}: ${sel.dataset.inline === 'role' ? 'role' : 'team'} changed to ${sel.selectedOptions[0].textContent}.${r.accountsMoved ? ` Their ${num(r.accountsMoved)} ${r.accountsMoved === 1 ? 'opportunity' : 'opportunities'} moved with them.` : ''}`, 'ok');
           d.people = (await peopleList()).people;
           render();
         } catch (error) {
@@ -421,7 +421,7 @@ export function openPerson(d, u) {
     try {
       const res = await api(`/api/people/${encodeURIComponent(u.id)}`, { method: 'PUT', body: { name: f.get('name'), title: f.get('title'), role: self ? u.role : f.get('role'), teamId: f.get('team'), ...((f.get('manager') || null) !== (u.managerId ?? null) ? { managerId: f.get('manager') || null } : {}) } });
       close();
-      toast(res.accountsMoved ? `Saved. Their ${num(res.accountsMoved)} account${res.accountsMoved === 1 ? '' : 's'} moved with them to the new team.` : 'Saved.', 'ok');
+      toast(res.accountsMoved ? `Saved. Their ${num(res.accountsMoved)} ${res.accountsMoved === 1 ? 'opportunity' : 'opportunities'} moved with them to the new team.` : 'Saved.', 'ok');
       viewPeople('people');
     } catch (error) {
       wrap.querySelector('#person-err').textContent = error.message;

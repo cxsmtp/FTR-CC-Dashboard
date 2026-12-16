@@ -45,7 +45,7 @@ export class Teams {
     if (!team) throw fail(404, 'That team no longer exists.');
     if (this.list().some((t) => t.parentId === id)) throw fail(409, 'Move or remove the teams below it first.');
     if (hasMembers) throw fail(409, 'Move its people to another team first.');
-    if (hasAccounts) throw fail(409, 'Move its accounts to another team first.');
+    if (hasAccounts) throw fail(409, 'Move its opportunities to another team first.');
     this.doc.value.teams = this.list().filter((t) => t.id !== id);
     this.doc.save();
   }

@@ -249,7 +249,7 @@ export function setupScope(d) {
       if (!quiet) {
         showError('calc-scope-status', error);
         // Said where the change was made too (the status above sits in the settings, which may be closed).
-        toast(/Read Checkmarx One first/.test(error.message) ? 'Not changed: what each project has open is kept only while you are connected to this account. Connect and read Checkmarx One again (Refresh, at the top), then change what is counted.' : `Not changed: ${error.message}`, 'bad', 12000);
+        toast(/Read Checkmarx One first/.test(error.message) ? 'Not changed: what each project has open is kept only while you are connected to this opportunity. Connect and read Checkmarx One again (Refresh, at the top), then change what is counted.' : `Not changed: ${error.message}`, 'bad', 12000);
       }
       renderTr();
       return false;

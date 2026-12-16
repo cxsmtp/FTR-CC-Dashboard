@@ -73,7 +73,7 @@ export function registerRates(d) {
       if (owner && owner.id !== params.id) {
         const target = accounts.accounts.meta(params.id);
         record(ctx, req, 'cxone.read.misplaced', target?.name ?? params.id, { readFor: owner.name, readAt: at });
-        throw fail(409, `That Checkmarx One read was made for ${owner.name}, not for ${target?.name ?? 'this account'}: it is not saved here. Open ${owner.name} to see it, or read this account with its own key.`);
+        throw fail(409, `That Checkmarx One read was made for ${owner.name}, not for ${target?.name ?? 'this opportunity'}: it is not saved here. Open ${owner.name} to see it, or read this opportunity with its own key.`);
       }
     }
     const patch = {};
@@ -98,8 +98,8 @@ export function registerRates(d) {
   r('POST', '/api/cc/cxone/connect', perm('calculator.use'), async (req, ctx, body) => {
     const forAccount = body?.accountId ? accounts.accounts.meta(String(body.accountId)) : null;
     // Nothing is read for an account until it is tied to Salesforce.
-    if (!forAccount || !ctx.scope.has(forAccount.teamId)) throw fail(409, 'Open the account first: Checkmarx One is read for an account.');
-    if (!forAccount.salesforceUrl) throw fail(409, 'Save the account\u2019s Salesforce opportunity or account link first: nothing is read or generated without it.');
+    if (!forAccount || !ctx.scope.has(forAccount.teamId)) throw fail(409, 'Open the opportunity first: Checkmarx One is read for an opportunity.');
+    if (!forAccount.salesforceUrl) throw fail(409, 'Save the opportunity\u2019s Salesforce opportunity or account link first: nothing is read or generated without it.');
     calc.workingOn(ctx.user.id, { id: forAccount.id, name: forAccount.name, teamId: forAccount.teamId });
     const connectedState = await calc.connectKey(ctx.user.id, body);
     calc.boundTo(ctx.user.id, { id: forAccount.id, name: forAccount.name, teamId: forAccount.teamId });
@@ -116,9 +116,9 @@ export function registerRates(d) {
   /** Connect with the key kept for the account: the browser never sees it. */
   r('POST', '/api/cc/accounts/:id/cxone/connect', perm('calculator.use'), async (req, ctx, body, res, url, params) => {
     const kept = accounts.cxoneOf(params.id, ctx.scope);
-    if (!kept?.sealedKey) throw fail(404, 'No Checkmarx One key is kept for this account.');
+    if (!kept?.sealedKey) throw fail(404, 'No Checkmarx One key is kept for this opportunity.');
     const key = JSON.parse(secrets.open(kept.sealedKey) || 'null');
-    if (!key?.apiKey) throw fail(409, 'The key kept for this account could not be opened (was the data folder moved without secret.key?). Paste it again.');
+    if (!key?.apiKey) throw fail(409, 'The key kept for this opportunity could not be opened (was the data folder moved without secret.key?). Paste it again.');
     let state;
     const meta = accounts.accounts.meta(params.id);
     if (meta) calc.workingOn(ctx.user.id, { id: meta.id, name: meta.name, teamId: meta.teamId });
@@ -144,7 +144,7 @@ export function registerRates(d) {
     const { totals, fixed, activeCount, activeOf, excluded, selected, ...plan } = a.tr ?? {};
     void activeCount, activeOf, excluded, selected;
     const hadBacklog = Boolean(totals || fixed);
-    if (!hadBacklog && kept.length === projects.length) throw fail(409, 'Nothing read from Checkmarx One is kept in this account.');
+    if (!hadBacklog && kept.length === projects.length) throw fail(409, 'Nothing read from Checkmarx One is kept in this opportunity.');
     accounts.update(a.id, ctx.scope, { tr: a.tr ? plan : null, ...(a.fusion ? { fusion: { ...a.fusion, projects: kept, readAt: null } } : {}), scope: {} }, ctx.user);
     record(ctx, req, 'account.cxone.cleared', a.name, { id: a.id, projects: projects.length - kept.length, backlog: hadBacklog });
     return { ok: true, projects: projects.length - kept.length, backlog: hadBacklog };
@@ -155,7 +155,7 @@ export function registerRates(d) {
    * contacts and sales stay. Admin only.
    */
   r('POST', '/api/cc/accounts/:id/reset', ready2, (req, ctx, body, res, url, params) => {
-    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin can remove every calculation from an account.');
+    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin can remove every calculation from an opportunity.');
     const a = accounts.get(params.id, ctx.scope);
     const fresh = newProfile({ name: a.name, by: ctx.user.name });
     accounts.update(a.id, ctx.scope, { tr: fresh.tr, fusion: fresh.fusion, fusionNew: fresh.fusionNew, totals: fresh.totals, scope: fresh.scope }, ctx.user);
@@ -198,7 +198,7 @@ export function registerRates(d) {
     return own.find((x) => x.id === a.primaryReportId) ?? own.sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))[0];
   };
   r('GET', '/api/cc/reload-candidates', ready2, (req, ctx) => {
-    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin reloads accounts from their reports.');
+    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin reloads opportunities from their reports.');
     const out = [];
     for (const meta of accounts.accounts.list()) {
       const rep = uploadedReportOf(meta);
@@ -229,7 +229,7 @@ export function registerRates(d) {
   });
   /** The Admin's look at every account's name: those that would read better tidied, and those that look like one account twice. */
   r('GET', '/api/cc/name-tidy', ready2, (req, ctx) => {
-    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin tidies account names.');
+    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin tidies opportunity names.');
     const all = accounts.accounts.list().filter((m) => !m.pendingSince);
     const where = (m) => ({ id: m.id, name: m.name, team: teamPath(ctx.teams, m.teamId).map((x) => x.name).join(' › '), owner: userName(m.ownerId), salesforceId: m.salesforceId });
     const renames = all.filter((m) => tidyName(m.name) && tidyName(m.name) !== m.name).map((m) => ({ ...where(m), tidy: tidyName(m.name) }));
@@ -238,7 +238,7 @@ export function registerRates(d) {
     return { renames, duplicates: [...groups.values()].filter((g) => g.length > 1) };
   });
   r('POST', '/api/cc/name-tidy', ready2, (req, ctx, body) => {
-    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin tidies account names.');
+    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin tidies opportunity names.');
     const ids = new Set(Array.isArray(body?.ids) ? body.ids.map(String) : []);
     const done = [];
     for (const m of accounts.accounts.list().filter((x) => ids.has(x.id))) {
@@ -251,7 +251,7 @@ export function registerRates(d) {
     return { renamed: done };
   });
   r('POST', '/api/cc/reload-from-reports', ready2, (req, ctx, body) => {
-    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin reloads accounts from their reports.');
+    if (ctx.user.role !== 'admin') throw fail(403, 'Only an Admin reloads opportunities from their reports.');
     const ids = new Set(Array.isArray(body?.ids) ? body.ids.map(String) : []);
     const done = [];
     const skipped = [];
@@ -314,7 +314,7 @@ export function registerRates(d) {
    */
   r('POST', '/api/cc/accounts/:id/previous-report', perm('calculator.use'), (req, ctx, body, res, url, params) => {
     const account = accounts.get(params.id, ctx.scope);
-    if (!account.salesforceUrl) throw fail(409, 'Save the account\u2019s Salesforce opportunity or account link first.');
+    if (!account.salesforceUrl) throw fail(409, 'Save the opportunity\u2019s Salesforce opportunity or account link first.');
     // A report from an earlier version (figures on the page only): read from its page and made again with today's model.
     const { live, old, loadable } = readReportFile(body?.html);
     const figures = customerFigures(live);

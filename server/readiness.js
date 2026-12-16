@@ -42,7 +42,7 @@ export function readiness(f, now = Date.now()) {
   const broad = holds(['settings.manage', 'system.update', 'backup.manage', 'roles.manage', 'users.impersonate', 'security.https', 'security.sso']);
   add('roles.broad', 'Only Admins hold the server’s own settings', broad.length ? 'note' : 'ok', broad.length ? `People in these roles can also change settings, updates, backups, roles or sign in as someone else: ${broad.join(', ')}. Check that each is meant to.` : 'Nobody else can change settings, updates, backups or roles, or sign in as someone else.', '/people/roles');
   const wide = holds(['scope.all']);
-  add('roles.wide', 'Who sees every team is meant to', wide.length ? 'note' : 'ok', wide.length ? `People in these roles see every team, account and customer contact: ${wide.join(', ')}. Narrow any that should see their own teams only.` : 'Only Admins see every team.', '/people/roles');
+  add('roles.wide', 'Who sees every team is meant to', wide.length ? 'note' : 'ok', wide.length ? `People in these roles see every team, opportunity and customer contact: ${wide.join(', ')}. Narrow any that should see their own teams only.` : 'Only Admins see every team.', '/people/roles');
 
   // What the figures rest on.
   add('rates.engines', 'Every engine seen has a rate', f.unrated.length ? 'todo' : 'ok', f.unrated.length ? `No rate yet for: ${f.unrated.slice(0, 6).join(', ')}${f.unrated.length > 6 ? '…' : ''}. A projection on one of these uses the default engine’s rate.` : 'Every engine a customer’s Checkmarx One offered has a rate.', '/rates');

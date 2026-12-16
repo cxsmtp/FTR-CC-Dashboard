@@ -2,6 +2,12 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.125.00 — 2026-12-16
+
+- **Accounts are now Opportunities, as in Kendra.** The menu, the pages, the calculator, the guides and the messages
+  say opportunity where they said account. Nothing stored changes: every opportunity, its reports, sales and links
+  are as they were, and old links (#/accounts) still open. The Salesforce record kinds (an Opportunity or an
+  Account link), sign-in accounts, the account manager and the CSV exports' column names keep their names.
 ## CC-01.124.00 — 2026-12-16
 
 - **Account manager.** Each account can have its account manager, chosen on the account's page (Account details)

@@ -35,7 +35,7 @@ export function registerAccounts(d) {
   r('GET', '/api/cc/accounts-out-of-step', perm('users.manage'), (req, ctx) => ({ accounts: outOfStepFor(ctx).map(({ a, owner }) => ({ id: a.id, name: a.name, owner: owner.name, from: teamName(a.teamId), to: teamName(owner.teamId) })) }));
   r('POST', '/api/cc/accounts-follow', perm('users.manage'), (req, ctx, body) => {
     const wanted = Array.isArray(body?.ids) ? new Set(body.ids.map(String)) : null;
-    const moved = followOwner(ctx, req, outOfStepFor(ctx).filter(({ a }) => !wanted || wanted.has(a.id)), 'moved to the SE’s team from the Accounts page');
+    const moved = followOwner(ctx, req, outOfStepFor(ctx).filter(({ a }) => !wanted || wanted.has(a.id)), 'moved to the SE’s team from the Opportunities page');
     return { moved };
   });
 
@@ -92,7 +92,7 @@ export function registerAccounts(d) {
     const onlyOwner = body && Object.keys(body).every((k) => k === 'ownerId' || k === 'accountManagerId');
     // The account's team and contacts: also its accountable SE, and those who share reports or manage people.
     const onlyContacts = body && Object.keys(body).every((k) => k === 'contacts');
-    if (!ctx.permissions.has('calculator.use') && !(onlyOwner && ctx.permissions.has('users.manage')) && !(onlyContacts && mayContacts(ctx, before))) throw fail(403, 'You may not change this account.');
+    if (!ctx.permissions.has('calculator.use') && !(onlyOwner && ctx.permissions.has('users.manage')) && !(onlyContacts && mayContacts(ctx, before))) throw fail(403, 'You may not change this opportunity.');
     const patch = {};
     if (body?.salesforceUrl !== undefined) patch.salesforceUrl = body.salesforceUrl;
     if (body?.name !== undefined) patch.name = body.name;

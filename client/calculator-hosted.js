@@ -153,7 +153,7 @@ export async function startHosted() {
       note.id = 'hc-opening';
       note.className = 'hc-opening';
       note.setAttribute('role', 'status');
-      note.innerHTML = '<span class="hc-opening-dot"></span><span>Opening the account…</span>';
+      note.innerHTML = '<span class="hc-opening-dot"></span><span>Opening the opportunity…</span>';
       document.getElementById('hc-account')?.prepend(note);
       early.get(`/api/cc/accounts/${encodeURIComponent(openId)}`)?.then((d) => {
         if (opening && d?.account?.name) note.lastElementChild.textContent = `Opening ${d.account.name}…`;
@@ -238,7 +238,7 @@ export async function startHosted() {
     const admin = can('users.manage') || can('teams.manage') || settings || can('audit.view');
     // The same menu as the dashboard: Overview, Accounts, Calculator; everything else under Settings.
     $('cc-nav').innerHTML = `${link('/#/overview', 'overview', 'Overview', can('dashboard.view'))}
-      ${link('/#/accounts', 'accounts', 'Accounts', can('dashboard.view'))}
+      ${link('/#/accounts', 'accounts', 'Opportunities', can('dashboard.view'))}
       ${link('/calculator', 'calc', 'Calculator', true, true)}
       ${link('/#/people', 'admin', 'Settings')}`;
     $('cc-guide-nav').innerHTML = `${cfg.linked?.kendra ? link('/link/kendra?to=%2F', 'ext', 'Kendra').replace('<a ', '<a target="_blank" rel="noopener" title="Kendra, the POV command center, signed in as you" ') : ''}${link('/#/guide', 'guide', 'Quick guide')}${link('/#/help', 'help', 'Get help')}`;
@@ -269,7 +269,7 @@ export async function startHosted() {
     }
     const el = $('cc-work');
     const r = w.read;
-    const name = r?.account?.name ?? 'an account';
+    const name = r?.account?.name ?? 'an opportunity';
     el.href = r?.account ? `/calculator?team=${encodeURIComponent(r.account.teamId)}&account=${encodeURIComponent(r.account.id)}` : '/calculator';
     el.hidden = true;
     if (r?.state === 'running') {
@@ -473,7 +473,7 @@ export async function startHosted() {
       overlay = document.createElement('div');
       // A card in the corner, not a wall: everything stays usable while the report is made.
       overlay.className = 'hc-overlay hc-corner';
-      overlay.innerHTML = `<div class="hc-card"><div class="hc-orbit big"><i></i><i></i><i></i></div><h2>Generating the projection report</h2><p class="hc-sub">Keep working: it is saved to the account's reports when ready.</p><ol class="hc-steps"><li class="on">Collecting the figures</li><li>Working out the credits and bundles</li><li>Writing the report</li></ol><p class="hc-note"></p></div>`;
+      overlay.innerHTML = `<div class="hc-card"><div class="hc-orbit big"><i></i><i></i><i></i></div><h2>Generating the projection report</h2><p class="hc-sub">Keep working: it is saved to the opportunity's reports when ready.</p><ol class="hc-steps"><li class="on">Collecting the figures</li><li>Working out the credits and bundles</li><li>Writing the report</li></ol><p class="hc-note"></p></div>`;
       document.body.append(overlay);
       const steps = overlay.querySelectorAll('.hc-steps li');
       [350, 750].forEach((ms, i) => setTimeout(() => steps[i + 1]?.classList.add('on'), ms));
@@ -487,7 +487,7 @@ export async function startHosted() {
         o.querySelector('.hc-card').classList.add(ok ? 'done' : 'failed');
         o.querySelector('h2').textContent = ok ? 'Report ready' : 'Not generated';
         const sub = o.querySelector('.hc-sub');
-        if (sub) sub.textContent = ok ? 'Saved to the account’s reports.' : '';
+        if (sub) sub.textContent = ok ? 'Saved to the opportunity’s reports.' : '';
         o.querySelector('.hc-note').textContent = text ?? '';
         o.querySelectorAll('.hc-steps li').forEach((li) => li.classList.add('on'));
         // Right here, as it is made: was it shared with the customer, and is it the one that stands for the account?
@@ -500,9 +500,9 @@ export async function startHosted() {
       box.className = 'hc-share';
       box.innerHTML = `<p class="hc-share-q">Shared with the customer?</p>
         <input type="text" id="hc-share-note" inputmode="email" autocomplete="off" spellcheck="false" placeholder="Shared with: name@customer.com (more with a comma)" aria-label="Email address of whom it was shared with" />
-        <label class="hc-share-primary"><input type="checkbox" id="hc-share-primary" checked /> Make it the account’s primary report</label>
+        <label class="hc-share-primary"><input type="checkbox" id="hc-share-primary" checked /> Make it the opportunity’s primary report</label>
         <div class="hc-share-acts"><button type="button" class="primary" data-share="yes">✓ Shared with the customer</button><button type="button" class="ghost" data-share="no">Not yet</button></div>
-        <p class="hc-share-hint">Not yet? Mark it later in <b>Generated reports</b> or on the account page.</p>`;
+        <p class="hc-share-hint">Not yet? Mark it later in <b>Generated reports</b> or on the opportunity page.</p>`;
       o.querySelector('.hc-card').append(box);
       o.classList.add('asking');
       box.querySelector('#hc-share-note').focus();
@@ -620,7 +620,7 @@ export async function startHosted() {
       $('hc-owner').disabled = true;
       $('hc-sf-open').hidden = true;
       $('hc-owner').innerHTML = '';
-      $('hc-reports').innerHTML = '<span>Open or add an account below.</span>';
+      $('hc-reports').innerHTML = '<span>Open or add an opportunity below.</span>';
       $('hc-impact').checked = false;
       $('hc-account').classList.toggle('impact-on', $('hc-impact').checked);
       $('hc-impact').disabled = true;
@@ -656,7 +656,7 @@ export async function startHosted() {
       if (p) parts.push(`<span class="hc-sold">Sold <b>${num(a.sold)}</b> · still needed <b>${num(a.remaining)}</b></span>`);
       parts.push(`<a href="/#/accounts/${encodeURIComponent(a.id)}">Mark primary and shared, record sales →</a>`);
       $('hc-reports').innerHTML = parts.join('');
-      $('hc-kept').innerHTML = a.cxone ? `<span class="hc-pill ok">Checkmarx One key kept · ${esc(a.cxone.tenant)}</span> ${a.cxone.lastReadAt ? `last read ${esc(fmtDateTime(a.cxone.lastReadAt))}` : `kept by ${esc(a.cxone.savedBy)} ${esc(fmtDateTime(a.cxone.savedAt))}`}` : '<span>No Checkmarx One key kept for this account</span>';
+      $('hc-kept').innerHTML = a.cxone ? `<span class="hc-pill ok">Checkmarx One key kept · ${esc(a.cxone.tenant)}</span> ${a.cxone.lastReadAt ? `last read ${esc(fmtDateTime(a.cxone.lastReadAt))}` : `kept by ${esc(a.cxone.savedBy)} ${esc(fmtDateTime(a.cxone.savedAt))}`}` : '<span>No Checkmarx One key kept for this opportunity</span>';
       $('hc-refresh').hidden = !a.cxone;
       $('hc-forget').hidden = !a.cxone;
       $('hc-upload-l').hidden = false;
@@ -690,7 +690,7 @@ export async function startHosted() {
     const options = [...document.querySelectorAll('#calc-imp-currency option')].map((o) => o.value);
     if (!options.includes(pick)) options.unshift(pick);
     $('hc-cur-select').innerHTML = options.map((c) => `<option value="${esc(c)}"${c === pick ? ' selected' : ''}>${esc(c)}</option>`).join('');
-    $('hc-cur-why').textContent = account.impactCurrencyConfirmed ? `This account's soft savings are in ${account.impactCurrency}. Change it if needed.` : `Suggested: ${hint.currency}, from ${hint.why}. Please confirm or choose another.`;
+    $('hc-cur-why').textContent = account.impactCurrencyConfirmed ? `This opportunity's soft savings are in ${account.impactCurrency}. Change it if needed.` : `Suggested: ${hint.currency}, from ${hint.why}. Please confirm or choose another.`;
     $('hc-cur-ok').textContent = account.impactEnabled || account.impactCurrencyConfirmed ? 'Confirm' : 'Confirm and turn Impact on';
     const dlg = $('hc-cur-dialog');
     return new Promise((resolve) => {
@@ -753,7 +753,7 @@ export async function startHosted() {
     const parts = [
       '<span class="hc-label">Status</span>',
       account ? `<span class="hc-st cust"><i></i><b>${esc(account.name)}</b></span>` : '',
-      account && accountPending ? '<span class="hc-st draft" title="Kept for you alone: it becomes an account once it has a projection (read Checkmarx One, upload the two exports or a report, or count code). Left with nothing for a day, it is discarded."><i></i>Not saved yet: bring in data to keep it</span>' : account && accountDraft ? '<span class="hc-st draft" title="Only you (its SE) and the Admins see this account until a report is generated for it; then its team does."><i></i>Draft: only you and Admins see it</span>' : '',
+      account && accountPending ? '<span class="hc-st draft" title="Kept for you alone: it becomes an opportunity once it has a projection (read Checkmarx One, upload the two exports or a report, or count code). Left with nothing for a day, it is discarded."><i></i>Not saved yet: bring in data to keep it</span>' : account && accountDraft ? '<span class="hc-st draft" title="Only you (its SE) and the Admins see this opportunity until a report is generated for it; then its team does."><i></i>Draft: only you and Admins see it</span>' : '',
       fusionOnly ? chip('ok', 'Fusion only · code from Git') : cxState.connected ? chip('ok', `Checkmarx One: connected · ${cxState.tenant}`) : chip('warn', 'Checkmarx One: not connected'),
     ];
     if (account) {
@@ -762,7 +762,7 @@ export async function startHosted() {
       parts.push(account.salesforceUrl ? chip('ok', 'Salesforce: linked') : chip('bad', 'Salesforce: link missing'));
       if (!fusionOnly) parts.push(account.impactEnabled ? chip('ok', `Impact (beta): on · ${account.impactCurrency}`) : chip('off', 'Impact (beta): off'));
       parts.push(`<span class="hc-ready">${account.salesforceUrl ? (trSource || fusionCx || fusionNew ? 'Ready to generate' : 'Bring in data to generate') : 'Add the Salesforce link to generate'}</span>`);
-    } else parts.push(chip('off', 'No account open'));
+    } else parts.push(chip('off', 'No opportunity open'));
     $('hc-status').innerHTML = parts.join('');
     foldSummary();
     gate();
@@ -823,9 +823,9 @@ export async function startHosted() {
     const span = (lo, hi) => (lo === hi ? '—' : `${num(lo)} to ${num(hi)}`);
     const row = (label, x) => (x ? `<tr><td>${label}</td><td class="num">${span(x.low.total, x.high.total)}</td><td class="num"><b>${num(x[q].total)}</b></td><td class="num">${num(x[q].newMonthly)}</td><td class="num">${span(x.low.credits, x.high.credits)}</td><td class="num"><b>${num(x[q].credits)}</b></td></tr>` : '');
     const c = e?.code;
-    box.innerHTML = `<div class="calc-section-head"><h2>Triage &amp; remediation estimate <i class="hc-beta">beta</i></h2><span class="hint">What a first scan is likely to report, for code that has only been counted. A range from comparable accounts, not a scan: ${cfg.estimate?.total ? '<b>counted in the credits required</b> (set by an Admin), marked as estimated.' : 'it is not part of the credits required.'}</span></div>
+    box.innerHTML = `<div class="calc-section-head"><h2>Triage &amp; remediation estimate <i class="hc-beta">beta</i></h2><span class="hint">What a first scan is likely to report, for code that has only been counted. A range from comparable opportunities, not a scan: ${cfg.estimate?.total ? '<b>counted in the credits required</b> (set by an Admin), marked as estimated.' : 'it is not part of the credits required.'}</span></div>
       <form class="hc-est-form" id="hc-est-form" autocomplete="off">
-        <label class="field"><span>The customer’s industry</span><select id="hc-est-industry"${cfg.estimate?.total ? '' : ' required'}><option value="">${cfg.estimate?.total ? 'Not chosen: all accounts' : 'Choose…'}</option>${(cfg.estimate?.industries ?? []).map((n) => `<option${n === industry ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <label class="field"><span>The customer’s industry</span><select id="hc-est-industry"${cfg.estimate?.total ? '' : ' required'}><option value="">${cfg.estimate?.total ? 'Not chosen: all opportunities' : 'Choose…'}</option>${(cfg.estimate?.industries ?? []).map((n) => `<option${n === industry ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <label class="field"><span>Have they used a SAST tool before?</span><select id="hc-est-prior"><option value="yes"${e?.priorSast === false ? '' : ' selected'}>Yes: the typical figure</option><option value="no"${e?.priorSast === false ? ' selected' : ''}>No: the high figure</option></select></label>
         ${cfg.estimate?.report ? `<label class="hc-check"><input type="checkbox" id="hc-est-include" ${e?.include ? 'checked' : ''} /> Put it in the report, as a section of its own marked as an estimate</label>` : ''}
         <button type="submit" class="primary sm">${e ? 'Estimate again' : 'Estimate'}</button>${e ? '<button type="button" class="ghost sm" id="hc-est-remove">Remove</button>' : ''}
@@ -833,10 +833,10 @@ export async function startHosted() {
       </form>
       ${e ? `<p class="hint">${num(c.lines)} lines of code · ${num(c.repositories)} repositories${c.commits ? ` · ${num(c.commits)} commits a year` : ''}${c.developers ? ` · ${num(c.developers)} developers in the last 90 days` : ''}${c.activeShare === null || c.activeShare === undefined ? '' : ` · ${num(c.activeShare * 100)}% of the code still being changed (the findings still to come are counted on that part)`}. Over ${num(e.months)} months${e.frozenAt ? `, at figures frozen ${esc(fmtDateTime(e.frozenAt))}` : ''}.</p>
       <div class="table-wrap"><table class="data-table hc-est-table"><thead><tr><th>Estimated from</th><th class="num">Open findings, range</th><th class="num">Open findings</th><th class="num">New a month</th><th class="num">Credits, range</th><th class="num">T&amp;R credits</th></tr></thead><tbody>
-        ${row(`All accounts${e.own ? ` (${num(e.own.accounts)})` : ''}`, e.own)}${e.own ? '' : '<tr><td>All accounts</td><td colspan="5" class="hint">Too few accounts yet to estimate from.</td></tr>'}
+        ${row(`All opportunities${e.own ? ` (${num(e.own.accounts)})` : ''}`, e.own)}${e.own ? '' : '<tr><td>All opportunities</td><td colspan="5" class="hint">Too few opportunities yet to estimate from.</td></tr>'}
         ${row(`Industry standard: ${esc(e.industry)}`, e.standard)}${e.standard ? '' : `<tr><td>Industry standard${e.industry ? `: ${esc(e.industry)}` : ''}</td><td colspan="5" class="hint">${e.industry ? 'None yet for this industry: an Admin can set one.' : 'Choose the customer’s industry above to compare with its standard.'}</td></tr>`}
       </tbody></table></div>
-      <p class="hint">The figure in bold is the ${q === 'high' ? 'high end of the range (no SAST tool before)' : 'typical one'}. ${estimateInTotal() ? `<b>${num(estimateInTotal().credits)} credits count in the total</b>, from ${estimateInTotal().from === 'industry' ? `the standard for ${esc(estimateInTotal().industry)}` : 'all accounts'}. ` : ''}${e.include ? 'It is in the report, in a section of its own.' : cfg.estimate?.report ? 'Its section is not in the report.' : ''} Made ${esc(fmtDateTime(e.at))} by ${esc(e.by)}.</p>` : ''}`;
+      <p class="hint">The figure in bold is the ${q === 'high' ? 'high end of the range (no SAST tool before)' : 'typical one'}. ${estimateInTotal() ? `<b>${num(estimateInTotal().credits)} credits count in the total</b>, from ${estimateInTotal().from === 'industry' ? `the standard for ${esc(estimateInTotal().industry)}` : 'all opportunities'}. ` : ''}${e.include ? 'It is in the report, in a section of its own.' : cfg.estimate?.report ? 'Its section is not in the report.' : ''} Made ${esc(fmtDateTime(e.at))} by ${esc(e.by)}.</p>` : ''}`;
     const send = async (body, said) => {
       $('hc-est-status').textContent = 'Working it out…';
       try {
@@ -852,7 +852,7 @@ export async function startHosted() {
     };
     $('hc-est-form').addEventListener('submit', (event) => {
       event.preventDefault();
-      send({ industry: $('hc-est-industry').value, priorSast: $('hc-est-prior').value !== 'no', include: Boolean($('hc-est-include')?.checked) }, 'Estimated, and kept with the account.');
+      send({ industry: $('hc-est-industry').value, priorSast: $('hc-est-prior').value !== 'no', include: Boolean($('hc-est-include')?.checked) }, 'Estimated, and kept with the opportunity.');
     });
     $('hc-est-remove')?.addEventListener('click', () => send({ remove: true }, 'The estimate is removed.'));
     // Counted in the total: choosing the industry makes it so at once (its standard replaces the figure from all accounts).
@@ -921,7 +921,7 @@ export async function startHosted() {
     const dlg = document.createElement('dialog');
     dlg.className = 'hc-dialog hc-wide';
     dlg.innerHTML = `<form method="dialog"><h2>A previous report for ${esc(account.name)}</h2>
-      <dl class="hc-prev-facts"><dt>Made for</dt><dd>${esc(preview.customer || '—')}${preview.sameName ? '' : ' <b class="hc-req">not this account’s name</b>'}</dd><dt>Made on</dt><dd>${esc(preview.madeAt ? fmtDateTime(preview.madeAt) : 'unknown')}</dd><dt>Credits</dt><dd><b>${num(preview.total)}</b></dd></dl>
+      <dl class="hc-prev-facts"><dt>Made for</dt><dd>${esc(preview.customer || '—')}${preview.sameName ? '' : ' <b class="hc-req">not this opportunity’s name</b>'}</dd><dt>Made on</dt><dd>${esc(preview.madeAt ? fmtDateTime(preview.madeAt) : 'unknown')}</dd><dt>Credits</dt><dd><b>${num(preview.total)}</b></dd></dl>
       <label class="field"><span>Shared with <small>optional: the email address(es) it was given to</small></span><input id="hc-prev-who" type="text" inputmode="email" autocomplete="off" spellcheck="false" placeholder="name@customer.com" /></label>
       ${preview.loadable === false ? `<p class="hc-warn-box"><b>Nothing in it to load.</b> This file keeps only its totals: it is a copy saved from the Command Center after an earlier report was brought in, and has no backlog, plan or projects in it. Kept as a report, it cannot fill the calculator. Upload the original report file instead (the one its SE made on that date).</p>` : ''}
       <label class="check hc-prev-load"${preview.loadable === false ? ' hidden' : ''}><input type="checkbox" id="hc-prev-load" ${preview.loadable === false ? '' : 'checked'} /> <span><b>Load its figures into the calculator</b><small>Triage &amp; remediation, Fusion and the settings, as the report has them. This replaces what the calculator holds for ${esc(account.name)} now.</small></span></label>
@@ -973,7 +973,7 @@ export async function startHosted() {
       if (dlg.returnValue !== 'ok') return;
       try {
         await server(`/api/cc/accounts/${encodeURIComponent(account.id)}/customer-version`, { method: 'POST', body: { html, dryRun: false, confirm: true, makePrimary: $('hc-cv-primary').checked, applyPreferences: $('hc-cv-prefs').checked, note: $('hc-cv-note').value } });
-        toast(`The customer's version is recorded${$('hc-cv-primary').checked ? ' as the primary report' : ''}${$('hc-cv-prefs').checked ? ', and their numbers are now this account\u2019s' : ''}.`, 'ok', 9000);
+        toast(`The customer's version is recorded${$('hc-cv-primary').checked ? ' as the primary report' : ''}${$('hc-cv-prefs').checked ? ', and their numbers are now this opportunity\u2019s' : ''}.`, 'ok', 9000);
         if ($('hc-cv-prefs').checked) return void setTimeout(() => location.reload(), 900);
         await calculator.load();
         showAccount(account.id);
@@ -1168,10 +1168,10 @@ export async function startHosted() {
     const dlg = document.createElement('dialog');
     dlg.className = 'hc-dialog hc-link-taken';
     const who = `${esc(taken.owner)}${taken.team ? ` · ${esc(taken.team)}` : ''}`;
-    dlg.innerHTML = `<form method="dialog"><h2>This account already exists</h2>
-      <p><b>${esc(taken.name)}</b> (${who}) already has this Salesforce link${taken.salesforceId ? ` <span class="hc-pill">${esc(taken.salesforceId)}</span>` : ''}. Each opportunity or account belongs to one account, so another is not made.</p>
-      ${taken.canOpen ? '<p>Do you want to open that account, or its projection in the calculator?</p>' : `<p class="hint">${taken.starting ? 'It is being started by its Sales Engineer' : 'It is not in a team you work in, or is still a draft of its Sales Engineer'}: ask ${esc(taken.owner)} to share it, or to change its link if this is a different opportunity.</p>`}
-      <div class="hc-dialog-actions"><button value="cancel" class="ghost">${taken.canOpen ? 'Cancel' : 'Close'}</button>${taken.canOpen ? `<button value="account" class="ghost">Open the account</button>${taken.calculator ? '<button value="calc" class="primary">Open its projection</button>' : ''}` : ''}</div></form>`;
+    dlg.innerHTML = `<form method="dialog"><h2>This opportunity already exists</h2>
+      <p><b>${esc(taken.name)}</b> (${who}) already has this Salesforce link${taken.salesforceId ? ` <span class="hc-pill">${esc(taken.salesforceId)}</span>` : ''}. Each Salesforce opportunity or account belongs to one opportunity here, so another is not made.</p>
+      ${taken.canOpen ? '<p>Do you want to open that opportunity, or its projection in the calculator?</p>' : `<p class="hint">${taken.starting ? 'It is being started by its Sales Engineer' : 'It is not in a team you work in, or is still a draft of its Sales Engineer'}: ask ${esc(taken.owner)} to share it, or to change its link if this is a different opportunity.</p>`}
+      <div class="hc-dialog-actions"><button value="cancel" class="ghost">${taken.canOpen ? 'Cancel' : 'Close'}</button>${taken.canOpen ? `<button value="account" class="ghost">Open the opportunity</button>${taken.calculator ? '<button value="calc" class="primary">Open its projection</button>' : ''}` : ''}</div></form>`;
     document.body.append(dlg);
     dlg.addEventListener('close', () => {
       const v = dlg.returnValue;
@@ -1229,7 +1229,7 @@ export async function startHosted() {
       if (!sf || check.error) {
         naming = true;
         newName = typed;
-        toast(sf ? check.error : `Paste ${typed}\u2019s Salesforce opportunity or account link too: the account is made with both.`, 'warn', 7000);
+        toast(sf ? check.error : `Paste ${typed}\u2019s Salesforce opportunity or account link too: the opportunity is made with both.`, 'warn', 7000);
         $('hc-sf').focus();
         return;
       }
@@ -1238,11 +1238,11 @@ export async function startHosted() {
       // The same customer already has an account (in any team, however its name is written): said, and asked.
       try {
         const { similar } = await server(`/api/cc/accounts-similar?name=${encodeURIComponent(typed)}`);
-        if (similar?.length && !await sure(`${similar.length === 1 ? 'An account of this name already exists.' : 'Accounts of this name already exist.'} Make a new account anyway (another opportunity of the same customer)?\n\n${similar.map((x) => `${x.name} · ${x.team}${x.owner ? ` · ${x.owner}` : ''}${x.salesforceId ? ` · ${x.salesforceId}` : ''}`).join('\n')}\n\nOpen it from the name list if it is the same opportunity.`)) return;
+        if (similar?.length && !await sure(`${similar.length === 1 ? 'An opportunity of this name already exists.' : 'Opportunities of this name already exist.'} Make a new opportunity anyway (another opportunity of the same customer)?\n\n${similar.map((x) => `${x.name} · ${x.team}${x.owner ? ` · ${x.owner}` : ''}${x.salesforceId ? ` · ${x.salesforceId}` : ''}`).join('\n')}\n\nOpen it from the name list if it is the same opportunity.`)) return;
       } catch {}
       naming = false;
       newName = '';
-      $('hc-name').placeholder = 'Type the account\u2019s name, or pick one';
+      $('hc-name').placeholder = 'Type the opportunity\u2019s name, or pick one';
       pendingSf = sf;
       return startAccount(typed).catch((error) => toast(error.message, 'bad'));
     }
@@ -1282,7 +1282,7 @@ export async function startHosted() {
     syncName();
     const field = $('hc-name');
     field.value = '';
-    field.placeholder = 'The new account\u2019s name, as in Salesforce, then Enter';
+    field.placeholder = 'The new opportunity\u2019s name, as in Salesforce, then Enter';
     if (focus) {
       field.focus();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1292,7 +1292,7 @@ export async function startHosted() {
   $('hc-name').addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && naming) {
       naming = false;
-      $('hc-name').placeholder = 'Type the account\u2019s name, or pick one';
+      $('hc-name').placeholder = 'Type the opportunity\u2019s name, or pick one';
       syncName();
       $('hc-name').blur();
     }
@@ -1354,8 +1354,8 @@ export async function startHosted() {
   const jump = () => {
     const dlg = $('cc-jump-dialog');
     const can = (p) => perms.has(p);
-    const pages = [['Overview', '/#/overview', can('dashboard.view')], ['Accounts', '/#/accounts', can('dashboard.view')], ['CxOne API audit', '/#/activity', true], ['Fusion engines & rates', '/#/rates', can('users.manage') || ADMIN_PERMS.some(can)], ['People & roles', '/#/people', true], ['Teams', '/#/teams', true], ['Settings', '/#/admin', ADMIN_PERMS.some(can)], ['Updates', '/#/admin/updates', can('system.update')], ['Audit log', '/#/audit', can('audit.view')], ['Quick guide', '/#/guide', true], ['Get help', '/#/help', true], ['Submit a support case', '/#/help/case', true], ['Request an enhancement', '/#/help/enhancement', true], ['About', '/#/about', true]].filter((x) => x[2]).map(([t, href]) => ({ t, sub: 'Page', href }));
-    const accts = names().map((x) => ({ t: x.name, sub: 'Account · open in the calculator', id: x.id }));
+    const pages = [['Overview', '/#/overview', can('dashboard.view')], ['Opportunities', '/#/accounts', can('dashboard.view')], ['CxOne API audit', '/#/activity', true], ['Fusion engines & rates', '/#/rates', can('users.manage') || ADMIN_PERMS.some(can)], ['People & roles', '/#/people', true], ['Teams', '/#/teams', true], ['Settings', '/#/admin', ADMIN_PERMS.some(can)], ['Updates', '/#/admin/updates', can('system.update')], ['Audit log', '/#/audit', can('audit.view')], ['Quick guide', '/#/guide', true], ['Get help', '/#/help', true], ['Submit a support case', '/#/help/case', true], ['Request an enhancement', '/#/help/enhancement', true], ['About', '/#/about', true]].filter((x) => x[2]).map(([t, href]) => ({ t, sub: 'Page', href }));
+    const accts = names().map((x) => ({ t: x.name, sub: 'Opportunity · open in the calculator', id: x.id }));
     let sel = 0;
     let items = [];
     const draw = () => {
@@ -1583,7 +1583,7 @@ export async function startHosted() {
     for (const el of [$('sa-connect-go'), $('sa-key'), $('hc-git-go'), $('hc-git-token'), $('hc-cf-file'), ...document.querySelectorAll('[data-open-tab]'), document.getElementById('calc-generate'), document.getElementById('hc-refresh')]) {
       if (!el) continue;
       el.disabled = !ok;
-      el.title = ok ? '' : 'Save the account’s Salesforce link first';
+      el.title = ok ? '' : 'Save the opportunity’s Salesforce link first';
     }
     let note = document.getElementById('hc-sf-gate');
     if (!note) {
@@ -1593,7 +1593,7 @@ export async function startHosted() {
       document.querySelector('.hc-src')?.prepend(note);
     }
     note.hidden = ok || !account;
-    note.textContent = 'Save the account’s Salesforce opportunity or account link first: nothing is read or generated without it.';
+    note.textContent = 'Save the opportunity’s Salesforce opportunity or account link first: nothing is read or generated without it.';
   }
   function foldSummary() {
     const el = document.getElementById('hc-fold-sum');
@@ -1601,7 +1601,7 @@ export async function startHosted() {
     const owner = $('hc-owner').selectedOptions[0]?.textContent ?? '';
     const team = $('hc-team').selectedOptions[0]?.textContent ?? '';
     const sfLabel = account?.salesforceUrl ? `${account.salesforceKind === 'opportunity' ? 'Opportunity' : 'Account'} ${account.salesforceId ?? ''}` : 'No Salesforce link';
-    el.innerHTML = `<b>${esc(account?.name ?? 'No account open')}</b>${account ? `<span class="hc-pill ${account.salesforceUrl ? 'ok' : 'bad'}">${esc(sfLabel)}</span><span>${esc(team)}</span><span>${esc(owner)}</span>` : ''}<span class="hc-pill ${cxState.connected ? 'ok' : ''}">${cxState.connected ? `Checkmarx One · ${esc(cxState.tenant)}` : 'Not connected'}</span>${account && !$('hc-upload-l').hidden ? '<button type="button" class="hc-3d" id="hc-fold-cv" title="Bring in the report the customer changed and sent back">⇪ The customer’s version</button>' : ''}${account ? '<button type="button" class="hc-meet-btn sm" id="hc-fold-meet" title="Open only the calculator for this customer, in a new tab"><span class="hc-meet-dot"></span>In meeting</button>' : ''}<button type="button" class="ghost sm" id="hc-unfold">Edit ▾</button>`;
+    el.innerHTML = `<b>${esc(account?.name ?? 'No opportunity open')}</b>${account ? `<span class="hc-pill ${account.salesforceUrl ? 'ok' : 'bad'}">${esc(sfLabel)}</span><span>${esc(team)}</span><span>${esc(owner)}</span>` : ''}<span class="hc-pill ${cxState.connected ? 'ok' : ''}">${cxState.connected ? `Checkmarx One · ${esc(cxState.tenant)}` : 'Not connected'}</span>${account && !$('hc-upload-l').hidden ? '<button type="button" class="hc-3d" id="hc-fold-cv" title="Bring in the report the customer changed and sent back">⇪ The customer’s version</button>' : ''}${account ? '<button type="button" class="hc-meet-btn sm" id="hc-fold-meet" title="Open only the calculator for this customer, in a new tab"><span class="hc-meet-dot"></span>In meeting</button>' : ''}<button type="button" class="ghost sm" id="hc-unfold">Edit ▾</button>`;
     document.getElementById('hc-unfold').onclick = () => fold(false);
     const fm = document.getElementById('hc-fold-meet');
     if (fm) fm.onclick = () => $('hc-meet').click();
@@ -1616,7 +1616,7 @@ export async function startHosted() {
   $('sa-disconnect').addEventListener('click', () => fold(false));
   foldSummary();
   const empty = document.getElementById('calc-empty');
-  if (empty) empty.innerHTML = 'No accounts yet in this team. Type the customer’s name, as in Salesforce, at the top: each account keeps its own Checkmarx One data, plan and Fusion projects, saved as you go.';
+  if (empty) empty.innerHTML = 'No opportunities yet in this team. Type the customer’s name, as in Salesforce, at the top: each opportunity keeps its own Checkmarx One data, plan and Fusion projects, saved as you go.';
 
   // ---- The customer's Checkmarx One: the key goes to the server, which holds it in memory for this session -------
   const shell = document.querySelector('.shell');
@@ -1632,7 +1632,7 @@ export async function startHosted() {
     shell.classList.toggle('can-read', connected);
     $('sa-disconnect').hidden = !connected;
     $('sa-key').placeholder = connected ? 'Connected: paste another key to switch' : 'Paste the API key (not kept: in memory for your session only)';
-    setStatus('sa-connect-status', connected ? `Connected to tenant ${state.tenant}` : other ? `Connected for ${state.account.name} (tenant ${state.tenant}), not for this account: paste this account's own API key to read it.` : `Not connected. A prospect not on Checkmarx One: use Code repositories (their cloc-fusion report, or their git token)${cfg.exportsEnabled ? ', or the two exports' : ''}.`, connected ? 'ok' : 'muted');
+    setStatus('sa-connect-status', connected ? `Connected to tenant ${state.tenant}` : other ? `Connected for ${state.account.name} (tenant ${state.tenant}), not for this account: paste this opportunity's own API key to read it.` : `Not connected. A prospect not on Checkmarx One: use Code repositories (their cloc-fusion report, or their git token)${cfg.exportsEnabled ? ', or the two exports' : ''}.`, connected ? 'ok' : 'muted');
     calculator.refresh();
   };
   reshowCx = () => showState(lastCx);
@@ -1652,7 +1652,7 @@ export async function startHosted() {
       $('sa-key').value = '';
       showState(state);
       fold(true);
-      toast(`Connected to ${state.tenant}: reading Checkmarx One for ${account?.name ?? 'the account'} now.`, 'ok');
+      toast(`Connected to ${state.tenant}: reading Checkmarx One for ${account?.name ?? 'the opportunity'} now.`, 'ok');
       // The key given: read this customer's tenant at once (Read from Checkmarx One, pressed for you), never an earlier read.
       calculator.read();
     } catch (error) {

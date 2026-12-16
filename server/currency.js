@@ -41,7 +41,7 @@ const BY_ZONE = {
 };
 
 export function suggestCurrency({ accountName = '', teamNames = [], timeZone = '' } = {}) {
-  for (const [re, cur] of BY_NAME) if (re.test(accountName)) return { currency: cur, why: `the account's name (${accountName.match(re)[0]})` };
+  for (const [re, cur] of BY_NAME) if (re.test(accountName)) return { currency: cur, why: `the opportunity's name (${accountName.match(re)[0]})` };
   for (const name of teamNames) for (const [re, cur] of BY_PLACE) if (re.test(name)) return { currency: cur, why: `the team ${name}` };
   const zone = String(timeZone);
   if (BY_ZONE[zone]) return { currency: BY_ZONE[zone], why: `your time zone (${zone})` };

@@ -701,7 +701,7 @@ export const ADMIN_VIEWS = {
     const RD = { ok: ['ok', 'Ready'], todo: ['bad', 'To do'], note: ['warn', 'Check'] };
     $('#tab').innerHTML = `<div class="grid g2">
       <div class="panel"><h2>Backups <small>nightly, before every version switch, and by hand · the newest 14 kept</small></h2>
-        <p class="muted small">Everything: people, teams, accounts, reports, settings, certificates and the audit log. ${b.sealed ? (b.sealedBy === 'environment' ? 'Sealed with BACKUP_PASSPHRASE.' : 'Sealed with the passphrase set below.') : '<b class="warn-t">Not sealed:</b> anyone who gets a backup file can read everything in it. Set a passphrase below.'} Kept in <span class="mono">${esc(b.dir)}</span>.</p>
+        <p class="muted small">Everything: people, teams, opportunities, reports, settings, certificates and the audit log. ${b.sealed ? (b.sealedBy === 'environment' ? 'Sealed with BACKUP_PASSPHRASE.' : 'Sealed with the passphrase set below.') : '<b class="warn-t">Not sealed:</b> anyone who gets a backup file can read everything in it. Set a passphrase below.'} Kept in <span class="mono">${esc(b.dir)}</span>.</p>
         ${b.separate ? '<div class="callout">Backups go to their own place (BACKUP_DIR), away from the data: losing one disk does not lose both.</div>' : '<div class="callout warn">Backups are in the data volume itself. Mount a second volume or a network share and set <b>BACKUP_DIR</b> to it, so losing one disk does not lose both.</div>'}
         ${b.last && !b.last.ok ? `<div class="callout warn mt">The last backup failed (${esc(dateTime(b.last.at))}): ${esc(b.last.error)}</div>` : ''}
         <div class="flex"><button class="primary" id="now">${icon('plus')}Back up now</button></div>
@@ -751,7 +751,7 @@ export const ADMIN_VIEWS = {
       const body = { data: await fileToBase64(file), passphrase: e.target.pass.value };
       try {
         const info = await api('/api/backups/inspect', { method: 'POST', body });
-        if (!await sure(`Restore the backup of ${dateTime(info.at)} (${info.files} files: ${info.accounts} accounts, ${info.reports} reports)?\n\nEverything here is replaced. A backup of what is here now is taken first.`)) return;
+        if (!await sure(`Restore the backup of ${dateTime(info.at)} (${info.files} files: ${info.accounts} opportunities, ${info.reports} reports)?\n\nEverything here is replaced. A backup of what is here now is taken first.`)) return;
         const r = await api('/api/backups/restore', { method: 'POST', body: { ...body, confirm: true } });
         $('#rsres').textContent = r.restarting ? 'Restored. The command center is loading it, without a restart…' : 'Restored. Restart the server to read it.';
         if (r.restarting) setTimeout(() => location.reload(), 6000);

@@ -208,7 +208,7 @@ document.addEventListener('input', (e) => {
   hint.className = `sf-hint ${r.error || wrong ? 'bad' : 'ok'}`;
   el.setCustomValidity(r.error || wrong || '');
 });
-export const HOME_PAGES = [['overview', 'Overview'], ['calculator', 'Calculator'], ['accounts', 'Accounts'], ['activity', 'CxOne API audit'], ['guide', 'Quick guide']];
+export const HOME_PAGES = [['overview', 'Overview'], ['calculator', 'Calculator'], ['accounts', 'Opportunities'], ['activity', 'CxOne API audit'], ['guide', 'Quick guide']];
 /** Where this person lands: their role's home page (set in Roles & permissions), if they may open it. */
 export const home = () => {
   const h = state.me?.role?.home;
@@ -223,7 +223,7 @@ export const home = () => {
  */
 export function stuckHtml(message) {
   const to = home();
-  const label = { '/calculator': 'Open the calculator', '/overview': 'Go to Overview', '/accounts': 'Go to Accounts', '/activity': 'Go to CxOne API audit' }[to] ?? 'Go to the quick guide';
+  const label = { '/calculator': 'Open the calculator', '/overview': 'Go to Overview', '/accounts': 'Go to Opportunities', '/activity': 'Go to CxOne API audit' }[to] ?? 'Go to the quick guide';
   return `<div class="panel"><div class="empty stuck"><b>${esc(message)}</b><div class="flex"><a class="btn primary" href="${to === '/calculator' ? to : `#${to}`}">${esc(label)}</a><a class="btn ghost" href="#/help">Get help</a></div></div></div>`;
 }
 

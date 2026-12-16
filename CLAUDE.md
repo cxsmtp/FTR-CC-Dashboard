@@ -23,7 +23,7 @@ Rules from the owner, for every change:
 - The calculator's code (core/) is this product's own: change it in place. Nothing is synced in from another product.
 - Two looks: Standard (public/standard.css, the one design system: one accent, plain surfaces, no gradients) and
   Command Center. New screens are built for Standard first and must not bring back gradients, glass or glow there.
-- The menu is Overview, Accounts, Calculator and Settings; anything else goes under Settings (public/js/shell.js
+- The menu is Overview, Opportunities (as in Kendra; its code and links keep the name accounts), Calculator and Settings; anything else goes under Settings (public/js/shell.js
   `settingsNav`).
 - The server's routes are one module per area in server/routes/ (server/app.js builds the app and hands each one `d`,
   what the app holds, read by name when used). Add a route in the file of its area; a new area gets its own file.

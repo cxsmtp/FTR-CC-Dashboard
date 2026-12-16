@@ -71,7 +71,7 @@ Then run step 2 again. The data stays in the volume.
 - **Keep them on another disk.** Point the second volume at another disk or a network share, for example `-v /mnt/nas/ftr-cc:/backups`. Set `BACKUP_PASSPHRASE` to seal them.
 - **Damaged data files** are restored from the newest good backup at start, with the damaged copy kept beside them. It is recorded in the audit log and shown under Settings → Backups & health.
 - **A crash** is restarted by the launcher; **a version that fails to start** is rolled back.
-- **A Checkmarx One read cut off by a restart** starts again by itself with the account's kept key.
+- **A Checkmarx One read cut off by a restart** starts again by itself with the opportunity's kept key.
 - **A container that stops answering** is restarted by Podman (`--health-on-failure=restart`; Podman 4.6 or later, where systemd runs the health checks: Linux hosts and Podman machines on Windows and macOS).
 
 **Size.** 1 vCPU and 1 GB is enough for 200 people working at once. See [Performance and sizing](docs/performance.md).
@@ -229,22 +229,22 @@ credits, from this installation's own accounts: their projects' lines of code ag
 - **What goes into it.** Lines of code set the backlog. How much of the code is still being changed (repositories with
   commits in the last year) sets the findings still to come. The developers are shown beside it; they are not in the
   sum, as nothing here yet says how findings follow from them.
-- **The test.** Each account is predicted from the others and compared with what it really has. Read it before quoting.
+- **The test.** Each opportunity is predicted from the others and compared with what it really has. Read it before quoting.
 - **Freeze.** "Freeze these figures" keeps the figures as they are: every estimate uses them until you work them out
-  again, so a new account does not change a quote already given.
-- **Industry.** Each account has an industry: its SE picks it in the calculator, or you set it on the board. An
-  industry's own figures count from 5 of its accounts. Before that, or to use a figure of your own, type the
+  again, so a new opportunity does not change a quote already given.
+- **Industry.** Each opportunity has an industry: its SE picks it in the calculator, or you set it on the board. An
+  industry's own figures count from 5 of its opportunities. Before that, or to use a figure of your own, type the
   industry's standard (findings per 1,000 lines, by severity): what you type is used first.
 - **Where SEs see it (beta, off until you turn it on).**
-  - *In the calculator*: on an account whose code was only counted, the SE picks the industry and whether a SAST tool
-    was used before, and gets two estimates side by side: from all accounts, and the industry's standard.
-  - *In the credits total*: the estimated triage & remediation of such an account counts in its credits required: in
-    the calculator, in its report's headline and on Overview and Accounts, marked "estimated" everywhere. It uses the
-    figure from all accounts until the SE chooses the customer's industry, then that industry's standard where there
+  - *In the calculator*: on an opportunity whose code was only counted, the SE picks the industry and whether a SAST tool
+    was used before, and gets two estimates side by side: from all opportunities, and the industry's standard.
+  - *In the credits total*: the estimated triage & remediation of such an opportunity counts in its credits required: in
+    the calculator, in its report's headline and on Overview and Opportunities, marked "estimated" everywhere. It uses the
+    figure from all opportunities until the SE chooses the customer's industry, then that industry's standard where there
     is one. Only you can turn it on; reports already made stay as they are, and the first scan replaces the estimate.
     A report sent while it is off never counts an estimate.
-  - *In the report*: when its SE ticks it, the report of such an account carries a section of its own, marked as an
+  - *In the report*: when its SE ticks it, the report of such an opportunity carries a section of its own, marked as an
     estimate, with how it was made.
-- An estimate from all accounts needs 8 accounts with 50,000 lines or more and a backlog from Checkmarx One. Quote the
+- An estimate from all opportunities needs 8 opportunities with 50,000 lines or more and a backlog from Checkmarx One. Quote the
   range; "typical" where the customer has used a SAST tool before, the high end for an untouched codebase. The first
   scan replaces the estimate.

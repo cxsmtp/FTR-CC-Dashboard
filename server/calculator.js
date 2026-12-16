@@ -262,7 +262,7 @@ export class CalculatorService {
       throw fail(400, error.status === 401 || error.status === 403 ? 'Checkmarx One refused that API key: check it has not expired and may read projects and scans.' : `Checkmarx One could not be reached: ${error.message}`);
     }
     Object.assign(this.#link(userId), { client, connection, job: null, read: new TenantReadStore({ file: null }) });
-    this.#note(userId, { kind: 'connect', tenant: connection.tenant, ok: true, ms: Date.now() - started, detail: input?.kept ? 'with the account\u2019s kept key' : '' });
+    this.#note(userId, { kind: 'connect', tenant: connection.tenant, ok: true, ms: Date.now() - started, detail: input?.kept ? 'with the opportunity\u2019s kept key' : '' });
     return this.status(userId);
   }
 
@@ -356,7 +356,7 @@ export class CalculatorService {
   series(userId, input, accountId = null) {
     // What was read is one account's: asked for another, it is refused (the figures would be another customer's).
     const mine = this.readFor(userId);
-    if (accountId && mine && mine.id !== accountId) throw fail(409, `Checkmarx One was last read for ${mine.name}: connect with this account's own key and read it, before changing what is counted here.`);
+    if (accountId && mine && mine.id !== accountId) throw fail(409, `Checkmarx One was last read for ${mine.name}: connect with this opportunity's own key and read it, before changing what is counted here.`);
     const read = this.#links.get(userId)?.read.get();
     if (!read?.weeks?.length) throw fail(409, 'Read Checkmarx One first: the scope is worked out from the last read.');
     const ids = Array.isArray(input?.projectIds) ? input.projectIds.slice(0, MAX_PROJECTS).map((id) => String(id).slice(0, 100)) : [];

@@ -88,19 +88,19 @@ export async function viewAccounts(params) {
   // sees every account it may, as its access allows. A link that names an SE wins.
   const ownerFirst = params.get('owner') ?? (state.me.role?.id === 'se' && owners.some(([id]) => id === state.me.user.id) ? state.me.user.id : '');
   $('#main').innerHTML = `
-    <div class="head"><div><h1 class="serif">Accounts</h1><p>Every account in your teams with its primary report. Click an account to open it; the pencil in a cell, or the row’s menu, changes it right here.</p></div>
-      <div class="tools">${state.me.role?.id === 'admin' ? '<button type="button" class="btn ghost" id="tidy-btn" title="Account names that read better tidied, and accounts that look like one twice">Tidy names</button>' : ''}${state.me.role?.id === 'admin' ? `<button type="button" class="btn" id="reload-btn" title="Rebuild accounts' calculators from the reports uploaded into them">${icon('refresh')}Reload from uploaded reports</button>` : ''}${can('calculator.use') ? `<a class="btn primary" href="/calculator">${icon('plus')}New in calculator</a>` : ''}</div></div>
+    <div class="head"><div><h1 class="serif">Opportunities</h1><p>Every opportunity in your teams with its primary report. Click an opportunity to open it; the pencil in a cell, or the row’s menu, changes it right here.</p></div>
+      <div class="tools">${state.me.role?.id === 'admin' ? '<button type="button" class="btn ghost" id="tidy-btn" title="Account names that read better tidied, and opportunities that look like one twice">Tidy names</button>' : ''}${state.me.role?.id === 'admin' ? `<button type="button" class="btn" id="reload-btn" title="Rebuild opportunities' calculators from the reports uploaded into them">${icon('refresh')}Reload from uploaded reports</button>` : ''}${can('calculator.use') ? `<a class="btn primary" href="/calculator">${icon('plus')}New in calculator</a>` : ''}</div></div>
     <div id="out-of-step"></div>
     <div class="panel">
       <div class="flex">
-        <div class="search">${icon('search')}<input id="q" placeholder="Search accounts, SEs, Salesforce ids" /></div>
+        <div class="search">${icon('search')}<input id="q" placeholder="Search opportunities, SEs, Salesforce ids" /></div>
         <div>${teamSelect('team', focus)}</div>
         <div><select id="owner"><option value="">Every SE</option>${owners.map(([id, name]) => `<option value="${esc(id)}"${id === ownerFirst ? ' selected' : ''}>${esc(id === state.me.user.id ? `${name} (you)` : name)}</option>`).join('')}</select></div>
         <div><select id="status"><option value="">Any status</option><option value="muted">Muted from the forecast</option><option value="nosf">Missing Salesforce link</option><option value="noreport">No report yet</option><option value="notshared">Report not shared</option><option value="shared">Shared with customer</option><option value="unsold">Projected, nothing sold yet</option><option value="partly">Partly sold</option><option value="sold">Fully sold</option><option value="noprimary">No primary marked</option></select></div>
         <span class="spacer"></span><span class="muted small" id="count"></span>
       </div>
       <div class="tw mt"><table><thead><tr>
-        <th class="sort" data-k="name">Account</th><th class="sort" data-k="owner">Accountable SE</th><th class="sort num" data-k="credits">Credits</th><th class="sort num" data-k="sold">Sold</th><th class="sort num" data-k="remaining">Still needed</th><th class="acc-cust-h">Customer</th><th class="acc-last-h sort" data-k="last">Last</th><th></th>
+        <th class="sort" data-k="name">Opportunity</th><th class="sort" data-k="owner">Accountable SE</th><th class="sort num" data-k="credits">Credits</th><th class="sort num" data-k="sold">Sold</th><th class="sort num" data-k="remaining">Still needed</th><th class="acc-cust-h">Customer</th><th class="acc-last-h sort" data-k="last">Last</th><th></th>
       </tr></thead><tbody id="rows"></tbody></table></div>
     </div>`;
   const val = (a, k) => ({ team: String(a.team ?? '').toLowerCase(), name: a.name.toLowerCase(), owner: String(a.owner).toLowerCase(), tr: a.primary?.trCredits ?? -1, fusion: a.primary?.fusionCredits ?? -1, credits: a.primary?.totalCredits ?? -1, reports: a.reportCount, sold: a.sold ?? 0, remaining: a.remaining ?? -1, last: a.lastReportAt ?? '' })[k];
@@ -115,7 +115,7 @@ export async function viewAccounts(params) {
       .filter((a) => status !== 'muted' || a.muted)
       .filter((a) => !status || status === 'muted' || ['unsold', 'partly', 'sold'].includes(status) || (status === 'nosf' ? !a.salesforceUrl : status === 'noreport' ? !a.primary : status === 'notshared' ? a.primary && !a.sharedCount : status === 'shared' ? a.sharedCount > 0 : a.primary && a.primary.how !== 'marked'))
       .sort((a, b) => (val(a, sort.key) > val(b, sort.key) ? 1 : val(a, sort.key) < val(b, sort.key) ? -1 : 0) * sort.dir);
-    $('#count').textContent = `${num(list.length)} of ${num(accounts.length)} accounts`;
+    $('#count').textContent = `${num(list.length)} of ${num(accounts.length)} opportunities`;
     $('#rows').innerHTML = list.length
       ? list.map((a) => {
         const pen = (kind, label) => `<button type="button" class="cell-pen" data-pen="${kind}" title="${label}" aria-label="${label}">${icon('edit')}</button>`;
@@ -126,17 +126,17 @@ export async function viewAccounts(params) {
         const soldNote = a.sold ? `${total ? `${Math.min(100, Math.round((a.sold / total) * 100))}% of the projection` : ''}${a.salesCount > 1 ? ` · ${num(a.salesCount)} sales` : ''}` : 'Nothing sold yet';
         const shared = a.sharedCount ? `<span class="chip ok" title="${esc(a.primary?.sharedWith?.length ? `Shared with ${a.primary.sharedWith.join(', ')}` : 'Shared with the customer')}"><i></i>${num(a.sharedCount)} shared</span>` : a.reportCount ? '<span class="chip warn"><i></i>Not shared</span>' : '<span class="muted">—</span>';
         const menu = [
-          ['open', 'Open the account', true],
+          ['open', 'Open the opportunity', true],
           ['calc', 'Open in the calculator', can('calculator.use')],
           ['name', 'Rename', can('calculator.use')],
           ['owner', 'Change the accountable SE', can('calculator.use') || can('users.manage')],
-          ['contacts', 'Account team & emails…', true],
+          ['contacts', 'Opportunity team & emails…', true],
           ['sold', 'Record a sale', can('sales.record') && Boolean(a.primary)],
           ['shared', a.primary?.sharedAt ? 'No longer shared with the customer' : 'Shared with the customer…', can('reports.share') && Boolean(a.primary)],
           ['mute', a.muted ? 'Bring back into the forecast' : 'Mute from the forecast', can('forecast.mute')],
           // Deleting an account from the list is the Admin's: it takes every report and sale of the account with it.
           ['reset', 'Remove all calculations…', state.me?.role?.id === 'admin'],
-          ['delete', 'Delete the account…', state.me?.role?.id === 'admin' && can('accounts.delete')],
+          ['delete', 'Delete the opportunity…', state.me?.role?.id === 'admin' && can('accounts.delete')],
         ].filter((x) => x[2]);
         return `<tr class="click${a.muted ? ' muted-row' : ''}" data-account="${esc(a.id)}">
         <td data-edit="name" class="acc-name" data-v="${esc(a.name)}"><span class="cell-line"><b title="${esc(a.name)}">${esc(a.name)}</b>${a.draft ? '<span class="chip draft" title="A draft: only its SE and the Admins see it until a report is generated for it">Draft</span>' : ''}${a.salesforceUrl ? `<a class="sf-link" href="${esc(a.salesforceUrl)}" target="_blank" rel="noopener noreferrer" title="Open the ${a.salesforceKind === 'opportunity' ? 'opportunity' : 'account'} in Salesforce (new tab)" aria-label="Open in Salesforce">${icon('ext')}</a>` : '<span class="chip bad" title="No Salesforce link yet: nothing is generated until one is saved">No link</span>'}${a.muted ? `<span class="chip muted-chip" title="Muted from the forecast by ${esc(a.mutedBy)}${a.mutedAt ? `, ${esc(date(a.mutedAt))}` : ''}: left out of the dashboards">Muted</span>` : ''}${pen('name', 'Rename')}</span></td>
@@ -148,7 +148,7 @@ export async function viewAccounts(params) {
         <td class="acc-last" data-sort="${esc(a.lastReportAt ?? '')}">${esc(ago(a.lastReportAt))}</td>
         <td class="actions">${can('calculator.use') ? `<a class="btn sm icon-btn calc-open" href="/calculator?team=${encodeURIComponent(a.teamId ?? '')}&amp;account=${encodeURIComponent(a.id)}" title="Open ${esc(a.name)} in the calculator" aria-label="Open in the calculator">${icon('calc')}</a>` : ''}<details class="menu row-menu"><summary class="btn sm icon-btn" aria-label="More for ${esc(a.name)}">⋯</summary><div class="menu-list">${menu.map(([id, label]) => `<button type="button" data-row="${id}"${id === 'delete' || id === 'reset' ? ' class="danger"' : ''}>${label}</button>`).join('')}</div></details></td></tr>`;
       }).join('')
-      : `<tr><td colspan="8"><div class="empty"><b>No accounts match</b>Change the filters, or add one in the calculator.</div></td></tr>`;
+      : `<tr><td colspan="8"><div class="empty"><b>No opportunities match</b>Change the filters, or add one in the calculator.</div></td></tr>`;
     const mute = async (a) => {
       const on = !a.muted;
       try {
@@ -220,14 +220,14 @@ export async function viewAccounts(params) {
     if (!box.isConnected) return;
     if (!list.length) return void (box.innerHTML = '');
     const one = list.length === 1;
-    box.innerHTML = `<div class="panel follow-panel"><div class="flex"><div><b>${num(list.length)} account${one ? ' is' : 's are'} in another team than ${one ? 'its' : 'their'} accountable SE.</b>
-      <span class="muted small">Accounts follow their SE; ${one ? 'this one was' : 'these were'} left behind when the SE changed team.</span></div><span class="spacer"></span>
+    box.innerHTML = `<div class="panel follow-panel"><div class="flex"><div><b>${num(list.length)} ${one ? 'opportunity is' : 'opportunities are'} in another team than ${one ? 'its' : 'their'} accountable SE.</b>
+      <span class="muted small">Opportunities follow their SE; ${one ? 'this one was' : 'these were'} left behind when the SE changed team.</span></div><span class="spacer"></span>
       <button type="button" class="ghost sm" id="follow-show">Show ${one ? 'it' : 'them'}</button><button type="button" class="primary sm" id="follow-all">Move ${one ? 'it' : `all ${num(list.length)}`} to the SE’s team</button></div>
-      <div class="tw mt" id="follow-list" hidden><table><thead><tr><th>Account</th><th>Accountable SE</th><th>Now in</th><th>Goes to</th><th></th></tr></thead><tbody>${list.map((x) => `<tr data-id="${esc(x.id)}"><td><b>${esc(x.name)}</b></td><td>${esc(x.owner)}</td><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td class="actions"><button type="button" class="sm" data-follow="${esc(x.id)}">Move</button></td></tr>`).join('')}</tbody></table></div></div>`;
+      <div class="tw mt" id="follow-list" hidden><table><thead><tr><th>Opportunity</th><th>Accountable SE</th><th>Now in</th><th>Goes to</th><th></th></tr></thead><tbody>${list.map((x) => `<tr data-id="${esc(x.id)}"><td><b>${esc(x.name)}</b></td><td>${esc(x.owner)}</td><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td class="actions"><button type="button" class="sm" data-follow="${esc(x.id)}">Move</button></td></tr>`).join('')}</tbody></table></div></div>`;
     const move = async (ids) => {
       try {
         const r = await api('/api/cc/accounts-follow', { method: 'POST', body: ids ? { ids } : {} });
-        toast(`${num(r.moved.length)} account${r.moved.length === 1 ? '' : 's'} moved to ${r.moved.length === 1 ? 'its' : 'their'} SE’s team.`, 'ok');
+        toast(`${num(r.moved.length)} ${r.moved.length === 1 ? 'opportunity' : 'opportunities'} moved to ${r.moved.length === 1 ? 'its' : 'their'} SE’s team.`, 'ok');
         await reload();
         await outOfStep();
       } catch (error) {
@@ -331,7 +331,7 @@ export async function viewAccount(id) {
     wrap = document.createElement('div');
     wrap.id = 'acct-drawer';
     wrap.className = 'drawer-wrap';
-    wrap.innerHTML = `<div class="drawer-shade" data-close></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Account"><button type="button" class="drawer-close" data-close title="Close (Esc)" aria-label="Close the account">✕</button><div id="acct-body">${loading()}</div></aside>`;
+    wrap.innerHTML = `<div class="drawer-shade" data-close></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Account"><button type="button" class="drawer-close" data-close title="Close (Esc)" aria-label="Close the opportunity">✕</button><div id="acct-body">${loading()}</div></aside>`;
     wrap.addEventListener('click', (e) => e.target.matches('[data-close]') && closeAccount());
     drawerOpener = document.activeElement?.closest?.('tr[data-account], [data-account], a, button') ?? null;
     $('#app').append(wrap);
@@ -364,16 +364,16 @@ export async function viewAccount(id) {
     <div class="crumbs">${esc(a.teamPath)}</div>
     <div class="head compact"><div><h1 class="serif">${esc(a.name)}</h1><p class="acct-meta">${a.salesforceUrl ? `<a class="chip sf" href="${esc(a.salesforceUrl)}" target="_blank" rel="noopener noreferrer">${esc(a.salesforceKind === 'opportunity' ? 'Opportunity' : 'Account')} <span class="mono">${esc(a.salesforceId)}</span> ↗</a>` : '<span class="chip warn"><i></i>No Salesforce link</span>'}<span>SE <b>${esc(a.owner)}</b></span>${a.cxone ? `<span class="chip ok" title="Last read ${esc(a.cxone.lastReadAt ? ago(a.cxone.lastReadAt) : 'never')}"><i></i>Checkmarx One key kept · ${esc(a.cxone.tenant)}</span>` : ''}${a.impactEnabled ? `<span class="chip">Impact ${esc(a.impactCurrency)}</span>` : ''}</p></div>
       <div class="tools">${d.can.edit ? `<a class="btn primary" href="${esc(calcHref)}">${icon('calc')}Open in calculator</a>` : ''}</div></div>
-    ${d.draft ? '<div class="callout draft-note"><b>Draft.</b> Only its Sales Engineer and the Admins see this account until a report is generated for it; then its team does.</div>' : ''}
-    ${a.salesforceUrl ? '' : `<div class="callout warn">This account has no Salesforce opportunity or account link: no report can be generated until it is given.${d.can.edit ? ' Add it under Account details.' : ''}</div>`}
+    ${d.draft ? '<div class="callout draft-note"><b>Draft.</b> Only its Sales Engineer and the Admins see this opportunity until a report is generated for it; then its team does.</div>' : ''}
+    ${a.salesforceUrl ? '' : `<div class="callout warn">This opportunity has no Salesforce opportunity or account link: no report can be generated until it is given.${d.can.edit ? ' Add it under Opportunity details.' : ''}</div>`}
     <div class="acct-strip mt">
-      <div class="as-main"><small>Primary report · ${p ? (p.how === 'marked' ? 'marked' : 'the latest (none marked)') : 'none yet'}</small>${p ? `<span class="as-big"><span class="credits big serif" id="bigc"></span><span class="as-unit">credits</span></span><span class="sub">T&amp;R ${num(Math.round(p.trCredits ?? 0))} · Fusion ${num(Math.round(p.fusionCredits ?? 0))}${p.extraPercent ? ` · +${num(p.extraPercent, 1)}%` : ''}${p.bundles ? ` · ${num(p.bundles)} bundle${p.bundles === 1 ? '' : 's'}` : ''} · ${esc(date(p.createdAt))} by ${esc(p.createdBy)}</span>` : `<b>—</b><span class="sub">Open the account in the calculator and generate one.</span>`}</div>
+      <div class="as-main"><small>Primary report · ${p ? (p.how === 'marked' ? 'marked' : 'the latest (none marked)') : 'none yet'}</small>${p ? `<span class="as-big"><span class="credits big serif" id="bigc"></span><span class="as-unit">credits</span></span><span class="sub">T&amp;R ${num(Math.round(p.trCredits ?? 0))} · Fusion ${num(Math.round(p.fusionCredits ?? 0))}${p.extraPercent ? ` · +${num(p.extraPercent, 1)}%` : ''}${p.bundles ? ` · ${num(p.bundles)} bundle${p.bundles === 1 ? '' : 's'}` : ''} · ${esc(date(p.createdAt))} by ${esc(p.createdBy)}</span>` : `<b>—</b><span class="sub">Open the opportunity in the calculator and generate one.</span>`}</div>
       <div><small>Shared with the customer</small>${p ? (p.sharedAt ? `<b class="ok-t">✓ ${esc(date(p.sharedAt))}</b>${p.sharedWith?.length ? `<span class="sub">with ${esc(p.sharedWith.join(', '))}</span>` : ''}` : `<b class="warn-t">Not yet</b>${d.can.share ? `<button class="sm" id="share-primary">${icon('send')}Mark shared</button>` : ''}`) : '<b>—</b>'}</div>
       <div><small>Sold</small><b class="sold-t">${num(a.sold)}</b><span class="sub">${p ? `${Math.min(100, Math.round((a.sold / Math.max(1, p.totalCredits)) * 100))}% of the projection` : ''}</span></div>
       <div><small>Still needed</small><b>${a.remaining === null ? '—' : num(a.remaining)}</b></div>
       <div><small>Reports</small><b>${num(a.reportCount)}</b><span class="sub">${num(a.sharedCount)} shared</span></div>
     </div>
-    <details class="panel mt acct-edit"${a.salesforceUrl ? '' : ' open'}><summary><h2>Account details <small>Salesforce link, accountable SE, team, account manager, Checkmarx One key, Impact</small></h2></summary>
+    <details class="panel mt acct-edit"${a.salesforceUrl ? '' : ' open'}><summary><h2>Opportunity details <small>Salesforce link, accountable SE, team, account manager, Checkmarx One key, Impact</small></h2></summary>
         <form class="form" id="acct">
           <label class="f">Salesforce opportunity or account link <b>required</b><input name="sf" type="url" value="${esc(a.salesforceUrl)}" placeholder="https://yourorg.lightning.force.com/lightning/r/Opportunity/006…/view" ${d.can.edit ? '' : 'disabled'} /></label>
           <div class="row">
@@ -384,7 +384,7 @@ export async function viewAccount(id) {
           ${d.can.edit ? '<div class="flex"><button class="primary" type="submit">Save</button><span class="err" id="err"></span></div>' : ''}
         </form>
         ${a.salesforceUrl ? `<dl class="kv mt"><dt>Created</dt><dd>${esc(dateTime(a.createdAt))} by ${esc(a.createdBy)}</dd><dt>Updated</dt><dd>${esc(dateTime(a.updatedAt))}</dd><dt>Checkmarx One</dt><dd>${a.cxone ? `Key kept for <b>${esc(a.cxone.tenant)}</b> by ${esc(a.cxone.savedBy)} · ${a.cxone.lastReadAt ? `last read ${esc(ago(a.cxone.lastReadAt))}` : 'not read since'}${d.can.edit ? ` · <a href="${esc(calcHref)}&amp;refresh=1">↻ Refresh in the calculator</a> · <a href="#" id="forget-key">Forget the key</a>` : ''}` : 'No key kept: tick "Remember this key" when connecting in the calculator, to refresh in one click later.'}</dd><dt>Impact <span class="chip star">beta</span></dt><dd>${a.impactEnabled ? `On · soft savings in ${esc(a.impactCurrency)} go into its reports` : 'Off: turn it on in the calculator for soft savings in the reports'}</dd></dl>` : ''}
-        ${d.can.deleteAccount || state.me?.role?.id === 'admin' ? `<div class="mt flex">${state.me?.role?.id === 'admin' ? '<button class="danger sm" id="reset-acct">Remove all calculations…</button>' : ''}${d.can.deleteAccount ? '<button class="danger sm" id="del-acct">Delete account and its reports</button>' : ''}</div>` : ''}
+        ${d.can.deleteAccount || state.me?.role?.id === 'admin' ? `<div class="mt flex">${state.me?.role?.id === 'admin' ? '<button class="danger sm" id="reset-acct">Remove all calculations…</button>' : ''}${d.can.deleteAccount ? '<button class="danger sm" id="del-acct">Delete opportunity and its reports</button>' : ''}</div>` : ''}
     </details>
     ${contactsPanel(d)}
     ${salesPanel(a, d)}
@@ -452,7 +452,7 @@ export async function viewAccount(id) {
     if (!await sure(`Delete ${a.name} and its ${a.reportCount} report(s)? This cannot be undone.`)) return;
     try {
       await api(`/api/cc/accounts/${encodeURIComponent(a.id)}`, { method: 'DELETE' });
-      toast('Account deleted.', 'ok');
+      toast('Opportunity deleted.', 'ok');
       go('/accounts');
     } catch (error) {
       toast(error.message, 'bad');
@@ -501,11 +501,11 @@ export async function tidyNames(done) {
   const dlg = document.createElement('dialog');
   dlg.id = 'tidy-dlg';
   dlg.className = 'wide';
-  dlg.innerHTML = `<form method="dialog" class="form"><div class="dh"><h2>Tidy account names</h2></div><div class="db">
+  dlg.innerHTML = `<form method="dialog" class="form"><div class="dh"><h2>Tidy opportunity names</h2></div><div class="db">
     <p class="muted small">New names are tidied as they are typed. These were entered before: tick the ones to rename. A name typed with capitals is kept as it is.</p>
     ${d.renames.length ? `<div class="tw"><table><thead><tr><th><input type="checkbox" id="td-all" checked aria-label="Every name" /></th><th>Now</th><th>Tidied</th><th>Team · SE</th></tr></thead><tbody>${d.renames.map((x) => `<tr><td><input type="checkbox" name="td" value="${esc(x.id)}" checked aria-label="${esc(x.name)}" /></td><td>${esc(x.name)}</td><td><b>${esc(x.tidy)}</b></td><td class="small">${esc(x.team)} · ${esc(x.owner)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Every name is tidy.</p>'}
-    <h3 class="mt">Accounts that look like one twice</h3>
-    ${d.duplicates.length ? `<p class="muted small">Same name, however written. Two opportunities of one customer are two accounts; one opportunity twice is one account too many: delete the extra one from its ⋯ menu.</p><ul class="dup-list">${d.duplicates.map((g) => `<li>${g.map((x) => `<span><b>${esc(x.name)}</b> <span class="muted small">${esc(x.team)} · ${esc(x.owner)}${x.salesforceId ? ` · ${esc(x.salesforceId)}` : ''}</span></span>`).join('<br>')}</li>`).join('')}</ul>` : '<p class="muted small">None.</p>'}
+    <h3 class="mt">Opportunities that look like one twice</h3>
+    ${d.duplicates.length ? `<p class="muted small">Same name, however written. Two opportunities of one customer stay two; one opportunity twice is one too many: delete the extra one from its ⋯ menu.</p><ul class="dup-list">${d.duplicates.map((g) => `<li>${g.map((x) => `<span><b>${esc(x.name)}</b> <span class="muted small">${esc(x.team)} · ${esc(x.owner)}${x.salesforceId ? ` · ${esc(x.salesforceId)}` : ''}</span></span>`).join('<br>')}</li>`).join('')}</ul>` : '<p class="muted small">None.</p>'}
     <div class="err" id="td-err"></div></div>
     <div class="df"><button type="button" class="ghost" id="td-cancel">Close</button>${d.renames.length ? '<button type="button" class="primary" id="td-go">Rename the ones ticked</button>' : ''}</div></form>`;
   document.body.append(dlg);
@@ -521,7 +521,7 @@ export async function tidyNames(done) {
       const r = await api('/api/cc/name-tidy', { method: 'POST', body: { ids } });
       dlg.close();
       dlg.remove();
-      toast(`${num(r.renamed.length)} account${r.renamed.length === 1 ? '' : 's'} renamed.`, 'ok');
+      toast(`${num(r.renamed.length)} ${r.renamed.length === 1 ? 'opportunity' : 'opportunities'} renamed.`, 'ok');
       done?.();
     } catch (error) {
       dlg.querySelector('#td-err').textContent = error.message;
@@ -543,11 +543,11 @@ export async function reloadFromReports(done) {
   dlg.className = 'wide';
   const now = (x) => (x.now.backlog || x.now.projects ? `${x.now.from === 'report' ? 'From a report' : x.now.from === 'cxone' ? 'Read from Checkmarx One' : x.now.from === 'upload' ? 'From the two exports' : 'Projects'} · ${num(x.now.projects)} projects${x.now.readAt ? ` · ${date(x.now.readAt)}` : ''}` : 'Nothing');
   dlg.innerHTML = `<form method="dialog" class="form"><div class="dh"><h2>Reload from uploaded reports</h2></div><div class="db">
-    <p>Each account ticked gets its calculator rebuilt from the report uploaded into it (the primary one when it is uploaded, else the newest): its backlog, plan, Fusion projects, counted code and settings, as that report has them. What the calculator holds now is replaced. Reports, sales, the Salesforce link and contacts are not touched.</p>
-    ${list.length && list.every((x) => x.upToDate || !x.report.loadable) ? '<div class="callout ok">Nothing to reload: every account is up to date with its report, or its report keeps only totals.</div>' : ''}
-    ${list.length ? `<div class="tw"><table class="reload-table"><thead><tr><th><input type="checkbox" id="rl-all" checked aria-label="Every account" /></th><th>Account</th><th>Uploaded report</th><th>Its figures</th><th>The calculator now</th></tr></thead><tbody>${list.map((x) => `<tr><td>${x.report.loadable && !x.upToDate ? `<input type="checkbox" name="rl" value="${esc(x.id)}" checked aria-label="${esc(x.name)}" />` : ''}</td><td><b>${esc(x.name)}</b><span class="sub">${esc(x.owner)} · ${esc(x.team)}</span></td><td>${x.report.source === 'customer' ? 'Customer’s version' : 'Previous quote'}<span class="sub">${esc(date(x.report.createdAt))}</span></td><td>${x.report.loadable ? `${num(Math.round(x.report.total))} credits${x.report.projects !== null ? `<span class="sub">${num(x.report.projects)} Fusion projects</span>` : ''}` : '<span class="muted">Totals only: upload the original file again (A previous report)</span>'}</td><td>${x.upToDate ? '<span class="chip ok"><i></i>Up to date</span><span class="sub">loaded from this report</span>' : esc(now(x))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No account has an uploaded report.</p>'}
+    <p>Each opportunity ticked gets its calculator rebuilt from the report uploaded into it (the primary one when it is uploaded, else the newest): its backlog, plan, Fusion projects, counted code and settings, as that report has them. What the calculator holds now is replaced. Reports, sales, the Salesforce link and contacts are not touched.</p>
+    ${list.length && list.every((x) => x.upToDate || !x.report.loadable) ? '<div class="callout ok">Nothing to reload: every opportunity is up to date with its report, or its report keeps only totals.</div>' : ''}
+    ${list.length ? `<div class="tw"><table class="reload-table"><thead><tr><th><input type="checkbox" id="rl-all" checked aria-label="Every opportunity" /></th><th>Opportunity</th><th>Uploaded report</th><th>Its figures</th><th>The calculator now</th></tr></thead><tbody>${list.map((x) => `<tr><td>${x.report.loadable && !x.upToDate ? `<input type="checkbox" name="rl" value="${esc(x.id)}" checked aria-label="${esc(x.name)}" />` : ''}</td><td><b>${esc(x.name)}</b><span class="sub">${esc(x.owner)} · ${esc(x.team)}</span></td><td>${x.report.source === 'customer' ? 'Customer’s version' : 'Previous quote'}<span class="sub">${esc(date(x.report.createdAt))}</span></td><td>${x.report.loadable ? `${num(Math.round(x.report.total))} credits${x.report.projects !== null ? `<span class="sub">${num(x.report.projects)} Fusion projects</span>` : ''}` : '<span class="muted">Totals only: upload the original file again (A previous report)</span>'}</td><td>${x.upToDate ? '<span class="chip ok"><i></i>Up to date</span><span class="sub">loaded from this report</span>' : esc(now(x))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No opportunity has an uploaded report.</p>'}
     <p class="muted small">Each reload is recorded in the audit log. It cannot be undone, but a backup is taken every night and before every update.</p><div class="err" id="rl-err"></div></div>
-    <div class="df"><button type="button" class="ghost" id="rl-cancel">Close</button>${list.some((x) => x.report.loadable && !x.upToDate) ? '<button type="button" class="primary" id="rl-go">Reload the accounts ticked</button>' : ''}</div></form>`;
+    <div class="df"><button type="button" class="ghost" id="rl-cancel">Close</button>${list.some((x) => x.report.loadable && !x.upToDate) ? '<button type="button" class="primary" id="rl-go">Reload the opportunities ticked</button>' : ''}</div></form>`;
   document.body.append(dlg);
   dlg.showModal();
   dlg.querySelector('#rl-cancel').onclick = () => (dlg.close(), dlg.remove());
@@ -556,14 +556,14 @@ export async function reloadFromReports(done) {
   const go = dlg.querySelector('#rl-go');
   if (go) go.onclick = async () => {
     const ids = [...dlg.querySelectorAll('[name=rl]:checked')].map((c) => c.value);
-    if (!ids.length) return void (dlg.querySelector('#rl-err').textContent = 'Tick at least one account.');
-    if (!await sure(`Replace what the calculator holds for ${num(ids.length)} account${ids.length === 1 ? '' : 's'} with their uploaded reports?`)) return;
+    if (!ids.length) return void (dlg.querySelector('#rl-err').textContent = 'Tick at least one opportunity.');
+    if (!await sure(`Replace what the calculator holds for ${num(ids.length)} ${ids.length === 1 ? 'opportunity' : 'opportunities'} with their uploaded reports?`)) return;
     go.disabled = true;
     try {
       const r = await api('/api/cc/reload-from-reports', { method: 'POST', body: { ids } });
       dlg.close();
       dlg.remove();
-      toast(`${num(r.reloaded.length)} account${r.reloaded.length === 1 ? '' : 's'} reloaded from their reports${r.skipped.length ? `; ${num(r.skipped.length)} not: ${r.skipped.map((x) => `${x.name} (${x.why})`).join(', ')}` : ''}.`, r.skipped.length ? 'bad' : 'ok', 9000);
+      toast(`${num(r.reloaded.length)} ${r.reloaded.length === 1 ? 'opportunity' : 'opportunities'} reloaded from their reports${r.skipped.length ? `; ${num(r.skipped.length)} not: ${r.skipped.map((x) => `${x.name} (${x.why})`).join(', ')}` : ''}.`, r.skipped.length ? 'bad' : 'ok', 9000);
       done?.();
     } catch (error) {
       go.disabled = false;
@@ -579,7 +579,7 @@ export function resetAccount(a, done) {
   dlg.id = 'reset-dlg';
   const n = a.reportCount ?? 0;
   dlg.innerHTML = `<form method="dialog" class="form"><div class="dh"><h2>Remove all calculations from ${esc(a.name)}</h2></div><div class="db">
-    <p>The backlog read or uploaded, its trend, Fusion's projects, the code counted from git or cloc-fusion, the scope and the totals go. The account, its Salesforce link, its SE, team, contacts and sales stay.</p>
+    <p>The backlog read or uploaded, its trend, Fusion's projects, the code counted from git or cloc-fusion, the scope and the totals go. The opportunity, its Salesforce link, its SE, team, contacts and sales stay.</p>
     <label class="check"><input type="checkbox" name="reports" ${n ? 'checked' : 'disabled'} /><span>Also delete its ${n ? `${num(n)} report${n === 1 ? '' : 's'}` : 'reports (it has none)'}<small>Then it is a draft again: only its SE and the Admins see it until a new report is generated.</small></span></label>
     <p class="muted small">This cannot be undone. It is recorded in the audit log.</p><div class="err" id="reset-err"></div></div>
     <div class="df"><button type="button" class="ghost" value="cancel" id="reset-cancel">Cancel</button><button type="button" class="danger" id="reset-go">Remove all calculations</button></div></form>`;
@@ -608,8 +608,8 @@ function contactsPanel(d) {
   const known = new Set(list.map((c) => c.email));
   const loose = (d.usedEmails ?? []).filter((u) => !known.has(u.email));
   const may = d.can.contacts;
-  return `<div class="panel mt" id="contacts"><h2>Account team &amp; emails <small>our people, the customer’s contacts, and whom reports were shared with</small></h2>
-    ${list.length ? `<div class="tw"><table class="contacts-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Side</th><th>Report shared</th><th></th></tr></thead><tbody>${list.map((c) => `<tr data-email="${esc(c.email)}"><td>${c.name ? `<b>${esc(c.name)}</b>` : '<span class="muted">—</span>'}</td><td><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></td><td>${c.role ? esc(c.role) : '<span class="muted">—</span>'}</td><td>${c.side === 'us' ? '<span class="chip">Our team</span>' : '<span class="chip sf">Customer</span>'}</td><td data-sort="${esc(usedAt.get(c.email) ?? '')}">${usedAt.get(c.email) ? esc(date(usedAt.get(c.email))) : '<span class="muted">—</span>'}</td><td class="actions">${may ? `<button type="button" class="sm ghost icon" data-contact-remove title="Take ${esc(c.email)} off the list" aria-label="Remove ${esc(c.email)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted small">Nobody is listed yet.${may ? ' Add the account team and the customer’s contacts below.' : ''}</p>`}
+  return `<div class="panel mt" id="contacts"><h2>Opportunity team &amp; emails <small>our people, the customer’s contacts, and whom reports were shared with</small></h2>
+    ${list.length ? `<div class="tw"><table class="contacts-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Side</th><th>Report shared</th><th></th></tr></thead><tbody>${list.map((c) => `<tr data-email="${esc(c.email)}"><td>${c.name ? `<b>${esc(c.name)}</b>` : '<span class="muted">—</span>'}</td><td><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></td><td>${c.role ? esc(c.role) : '<span class="muted">—</span>'}</td><td>${c.side === 'us' ? '<span class="chip">Our team</span>' : '<span class="chip sf">Customer</span>'}</td><td data-sort="${esc(usedAt.get(c.email) ?? '')}">${usedAt.get(c.email) ? esc(date(usedAt.get(c.email))) : '<span class="muted">—</span>'}</td><td class="actions">${may ? `<button type="button" class="sm ghost icon" data-contact-remove title="Take ${esc(c.email)} off the list" aria-label="Remove ${esc(c.email)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted small">Nobody is listed yet.${may ? ' Add the opportunity team and the customer’s contacts below.' : ''}</p>`}
     ${loose.length ? `<div class="contact-used"><span class="muted small">Used when a report was shared, not on the list yet:</span>${loose.map((u) => `<span class="chip" title="Shared ${esc(date(u.at))}">${esc(u.email)}${may ? `<button type="button" class="chip-add" data-contact-use="${esc(u.email)}" title="Add ${esc(u.email)} to the list" aria-label="Add ${esc(u.email)}">+</button>` : ''}</span>`).join('')}${may && loose.length > 1 ? '<button type="button" class="sm ghost" data-contact-use-all>Add all</button>' : ''}</div>` : ''}
     ${may ? `<form class="contact-add" id="contact-add" data-nodraft><input name="email" type="text" inputmode="email" autocomplete="off" spellcheck="false" placeholder="Email (several: comma between)" aria-label="Email address, or several with a comma between" required /><input name="name" type="text" placeholder="Name" aria-label="Name" maxlength="80" /><input name="role" type="text" placeholder="Role (AE, CSM, AppSec lead…)" aria-label="Role" maxlength="60" /><select name="side" aria-label="Our team or the customer"><option value="customer">Customer</option><option value="us">Our team</option></select><button type="submit" class="sm primary">${icon('plus')}Add</button><span class="err" id="contact-err"></span></form>` : ''}
   </div>`;
@@ -667,7 +667,7 @@ export function salesPanel(a, d) {
     ${d.can.sell ? `<details class="sale-fold mt"><summary class="btn sm">${icon('plus')}Record a sale</summary><form class="form sale-form mt" id="sale"><div class="row">
       <label class="f">Credits sold<input name="credits" type="number" min="1" step="1" required placeholder="e.g. 50000" /></label>
       <label class="f">Date of the sale<input name="date" type="date" value="${today}" max="${today}" required /></label>
-      <label class="f">Salesforce opportunity link <b>required</b><input name="opportunityUrl" type="url" required value="${a.salesforceKind === 'opportunity' ? esc(a.salesforceUrl) : ''}" placeholder="https://yourorg.lightning.force.com/lightning/r/Opportunity/006…/view" /><small class="sf-hint" id="sale-sf-hint">${a.salesforceKind === 'opportunity' ? `✓ Opportunity ${esc(a.salesforceId)} (the account’s own link)` : 'The opportunity this sale was won on'}</small></label>
+      <label class="f">Salesforce opportunity link <b>required</b><input name="opportunityUrl" type="url" required value="${a.salesforceKind === 'opportunity' ? esc(a.salesforceUrl) : ''}" placeholder="https://yourorg.lightning.force.com/lightning/r/Opportunity/006…/view" /><small class="sf-hint" id="sale-sf-hint">${a.salesforceKind === 'opportunity' ? `✓ Opportunity ${esc(a.salesforceId)} (the opportunity’s own link)` : 'The opportunity this sale was won on'}</small></label>
       <label class="f">Order number <span class="muted">optional</span><input name="reference" maxlength="120" placeholder="Order or PO number" /></label>
       <label class="f">Against the report <span class="muted">optional</span><select name="reportId"><option value="">None in particular</option>${d.reports.map((r) => `<option value="${esc(r.id)}"${r.id === a.primary?.id ? ' selected' : ''}>${esc(date(r.createdAt))} · ${esc(num(Math.round(r.totalCredits)))} credits${r.id === a.primary?.id ? ' (primary)' : ''}</option>`).join('')}</select></label></div>
       <label class="f">Note <span class="muted">optional</span><input name="note" maxlength="300" placeholder="First year of a 3-year deal, bundle of 5…" /></label>
@@ -780,10 +780,10 @@ export async function linkTaken(url, exceptId = '') {
   const choice = await new Promise((resolve) => {
     const dlg = document.createElement('dialog');
     const who = `${esc(taken.owner)}${taken.team ? ` · ${esc(taken.team)}` : ''}`;
-    dlg.innerHTML = `<form method="dialog"><div class="dh"><h2>This account already exists</h2></div><div class="db">
-      <p><b>${esc(taken.name)}</b> (${who}) already has this Salesforce link${taken.salesforceId ? ` <span class="mono">${esc(taken.salesforceId)}</span>` : ''}. Each opportunity or account belongs to one account.</p>
-      ${taken.canOpen ? '<p>Do you want to open that account, or its projection in the calculator?</p>' : `<p class="hint">${taken.starting ? 'It is being started by its Sales Engineer' : 'It is not in a team you work in, or is still a draft of its Sales Engineer'}: ask ${esc(taken.owner)} to share it, or to change its link if this is a different opportunity.</p>`}
-      </div><div class="df"><button value="cancel" class="ghost">${taken.canOpen ? 'Cancel' : 'Close'}</button>${taken.canOpen ? `<button value="account" class="ghost">Open the account</button>${taken.calculator ? '<button value="calc" class="primary">Open its projection</button>' : ''}` : ''}</div></form>`;
+    dlg.innerHTML = `<form method="dialog"><div class="dh"><h2>This opportunity already exists</h2></div><div class="db">
+      <p><b>${esc(taken.name)}</b> (${who}) already has this Salesforce link${taken.salesforceId ? ` <span class="mono">${esc(taken.salesforceId)}</span>` : ''}. Each Salesforce opportunity or account belongs to one opportunity here.</p>
+      ${taken.canOpen ? '<p>Do you want to open that opportunity, or its projection in the calculator?</p>' : `<p class="hint">${taken.starting ? 'It is being started by its Sales Engineer' : 'It is not in a team you work in, or is still a draft of its Sales Engineer'}: ask ${esc(taken.owner)} to share it, or to change its link if this is a different opportunity.</p>`}
+      </div><div class="df"><button value="cancel" class="ghost">${taken.canOpen ? 'Cancel' : 'Close'}</button>${taken.canOpen ? `<button value="account" class="ghost">Open the opportunity</button>${taken.calculator ? '<button value="calc" class="primary">Open its projection</button>' : ''}` : ''}</div></form>`;
     document.body.append(dlg);
     dlg.addEventListener('close', () => {
       resolve(dlg.returnValue);

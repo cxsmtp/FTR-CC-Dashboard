@@ -24,12 +24,12 @@ export const GUIDES = {
     name: 'Sales Engineer',
     tagline: 'From a customer’s name to a projection they can trust, in six steps.',
     steps: [
-      ['calc', 'Open the Calculator', 'Pick your team (region) at the top. An account is yours, and the Admins’, while you work on it; your team sees it once you generate its first report.', '/calculator', 'Open the calculator'],
-      ['link', 'Name it as in Salesforce', 'Type the customer’s name as Salesforce has it, paste the opportunity or account link, and press Enter: an account needs both. It is kept once you bring in its data.', '/calculator', 'Start an account'],
+      ['calc', 'Open the Calculator', 'Pick your team (region) at the top. An opportunity is yours, and the Admins’, while you work on it; your team sees it once you generate its first report.', '/calculator', 'Open the calculator'],
+      ['link', 'Name it as in Salesforce', 'Type the customer’s name as Salesforce has it, paste the opportunity or account link, and press Enter: an opportunity needs both. It is kept once you bring in its data.', '/calculator', 'Start an opportunity'],
       ['data', 'Bring in the data', 'A Checkmarx One customer: paste their API key and Connect; tick Remember to refresh in one click later. A read takes every project of the tenant, up to 1,000,000. A prospect: their cloc-fusion report, or their git token. You can leave while it reads.', '/calculator', 'Connect'],
       ['report', 'Generate the report', 'Check the credits, then Generate projection report: the HTML for the customer and the PDF summary to present. Make as many as you need.', '/calculator', 'Generate'],
-      ['star', 'Mark primary and shared', 'On the account page, star the report that stands for the account (else the latest counts) and mark the ones you sent to the customer.', '/accounts', 'Your accounts'],
-      ['coins', 'Record credits sold', 'Each sale against the account, one or many. The dashboards then show sold so far and what is still needed.', '/accounts', 'Record a sale'],
+      ['star', 'Mark primary and shared', 'On the opportunity page, star the report that stands for the account (else the latest counts) and mark the ones you sent to the customer.', '/accounts', 'Your accounts'],
+      ['coins', 'Record credits sold', 'Each sale against the opportunity, one or many. The dashboards then show sold so far and what is still needed.', '/accounts', 'Record a sale'],
     ],
   },
   leader: {
@@ -38,20 +38,20 @@ export const GUIDES = {
     steps: [
       ['overview', 'See your whole picture', 'Overview rolls up every team below you: the credits projected from each primary report, credits sold and still needed.', '/overview', 'Overview'],
       ['tree', 'Dive into teams and people', 'Click a team in the tree, or an SE, to see their accounts and reports. All my teams ▾ narrows everything to one team.', '/overview', 'Your teams'],
-      ['flag', 'Spot what needs attention', 'Accounts filters: missing Salesforce link, no report yet, not shared with the customer, no primary marked.', '/accounts', 'Accounts'],
-      ['coins', 'Projection against sales', 'Each account shows what was projected, sold and still needed. Export the accounts or reports as CSV for a forecast call.', '/accounts', 'Credits sold'],
+      ['flag', 'Spot what needs attention', 'Opportunities filters: missing Salesforce link, no report yet, not shared with the customer, no primary marked.', '/accounts', 'Opportunities'],
+      ['coins', 'Projection against sales', 'Each opportunity shows what was projected, sold and still needed. Export the opportunities or reports as CSV for a forecast call.', '/accounts', 'Credits sold'],
       ['people', 'Look after your people', 'Add people or import a whole region from a sheet, reset a password, unlock, or sign someone out everywhere.', '/people', 'People'],
-      ['calc', 'Work alongside your SEs', 'You can open any account of your teams in the calculator once its SE has generated a first report, refresh it from Checkmarx One, and generate a projection yourself.', '/calculator', 'Calculator'],
+      ['calc', 'Work alongside your SEs', 'You can open any opportunity of your teams in the calculator once its SE has generated a first report, refresh it from Checkmarx One, and generate a projection yourself.', '/calculator', 'Calculator'],
     ],
   },
   viewer: {
     name: 'Viewer',
-    tagline: 'The projections, the accounts and what was sold, at a glance.',
+    tagline: 'The projections, the opportunities and what was sold, at a glance.',
     steps: [
-      ['overview', 'See the picture', 'Overview: the credits projected from each account’s primary report, what was sold and what is still needed, team by team.', '/overview', 'Overview'],
-      ['flag', 'Look into accounts', 'Accounts: every account you may see, its accountable SE, its credits and sales, and whether the customer has the report. Click one to open it.', '/accounts', 'Accounts'],
-      ['tree', 'Jump to anything', 'Ctrl K finds an account, a person or a page as you type.', '/accounts', 'Accounts'],
-      ['coins', 'Sales and exports', 'Where your role allows it: record credits sold against an account, and export the accounts or reports as CSV for a forecast call.', '/accounts', 'Credits sold'],
+      ['overview', 'See the picture', 'Overview: the credits projected from each opportunity’s primary report, what was sold and what is still needed, team by team.', '/overview', 'Overview'],
+      ['flag', 'Look into opportunities', 'Opportunities: every opportunity you may see, its accountable SE, its credits and sales, and whether the customer has the report. Click one to open it.', '/accounts', 'Opportunities'],
+      ['tree', 'Jump to anything', 'Ctrl K finds an opportunity, a person or a page as you type.', '/accounts', 'Opportunities'],
+      ['coins', 'Sales and exports', 'Where your role allows it: record credits sold against an opportunity, and export the opportunities or reports as CSV for a forecast call.', '/accounts', 'Credits sold'],
     ],
   },
   admin: {
@@ -70,7 +70,7 @@ export const GUIDES = {
 /** What the calculator cannot do, said where it matters: shown under the steps of the guides that use it. */
 export const LIMITS = [
   'A Checkmarx One read takes every project of the tenant, up to 1,000,000 (Projects to read, in Projection settings, sets fewer). A very large tenant takes longer: you can leave while it reads.',
-  'An account keeps up to 32 MB of data, roughly 100,000 projects. A tenant bigger than that cannot be saved whole: read fewer projects, or narrow the projects at the top of Projection settings.',
+  'An opportunity keeps up to 32 MB of data, roughly 100,000 projects. A tenant bigger than that cannot be saved whole: read fewer projects, or narrow the projects at the top of Projection settings.',
   'A key connects to one account: reading another customer needs that customer’s own key.',
   'An uploaded report brings its backlog month by month, not week by week: read Checkmarx One again for the weekly detail.',
 ];

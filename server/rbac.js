@@ -17,15 +17,15 @@
 import { fail } from './store.js';
 
 export const PERMISSIONS = [
-  { id: 'calculator.use', group: 'Projections', label: 'Use the calculator', description: 'Open the Cx Credits Calculator, add accounts and generate projection reports for the accounts of the teams they work in.' },
-  { id: 'reports.share', group: 'Projections', label: 'Mark reports shared and primary', description: 'Mark which report is the primary one for an account and record when a report was shared with the customer.' },
+  { id: 'calculator.use', group: 'Projections', label: 'Use the calculator', description: 'Open the Cx Credits Calculator, add opportunities and generate projection reports for the opportunities of the teams they work in.' },
+  { id: 'reports.share', group: 'Projections', label: 'Mark reports shared and primary', description: 'Mark which report is the primary one for an opportunity and record when a report was shared with the customer.' },
   { id: 'sales.record', group: 'Projections', label: 'Record credits sold', description: 'Record the credits actually sold for an account (one or many sales), so what is still needed against its projection is known. People remove their own records; with "Delete any report" anyone\u2019s.' },
   { id: 'reports.delete', group: 'Projections', label: 'Delete any report', description: 'Delete projection reports of the teams in scope. Without it, people can delete only their own reports not yet shared with a customer.' },
-  { id: 'accounts.delete', group: 'Projections', label: 'Delete accounts', description: 'Delete an account and every report made for it.' },
-  { id: 'dashboard.view', group: 'Dashboards', label: 'See the dashboards', description: 'The overview, teams, people and accounts in their scope.' },
-  { id: 'forecast.mute', group: 'Dashboards', label: 'Mute accounts from the forecast', description: 'Leave an account out of the dashboards (its credits, sales and reports), and bring it back. It stays in the Accounts list, marked muted.' },
-  { id: 'dashboard.export', group: 'Dashboards', label: 'Export', description: 'Download the accounts and reports in scope as CSV.' },
-  { id: 'scope.all', group: 'Scope', label: 'See every team', description: 'Every team and account, whatever team they are in (Executives, Admins).' },
+  { id: 'accounts.delete', group: 'Projections', label: 'Delete opportunities', description: 'Delete an opportunity and every report made for it.' },
+  { id: 'dashboard.view', group: 'Dashboards', label: 'See the dashboards', description: 'The overview, teams, people and opportunities in their scope.' },
+  { id: 'forecast.mute', group: 'Dashboards', label: 'Mute opportunities from the forecast', description: 'Leave an opportunity out of the dashboards (its credits, sales and reports), and bring it back. It stays in the Opportunities list, marked muted.' },
+  { id: 'dashboard.export', group: 'Dashboards', label: 'Export', description: 'Download the opportunities and reports in scope as CSV.' },
+  { id: 'scope.all', group: 'Scope', label: 'See every team', description: 'Every team and opportunity, whatever team they are in (Executives, Admins).' },
   { id: 'teams.manage', group: 'Administration', label: 'Manage teams', description: 'Create, rename, move and remove teams and choose their leaders.' },
   { id: 'users.manage', group: 'Administration', label: 'Manage people', description: 'Invite people into the teams in their scope, give them a role and a team, reset their password, unlock them, sign them out, turn them off; never beyond their own permissions.' },
   { id: 'roles.manage', group: 'Administration', label: 'Manage roles', description: 'Create and change roles; never with permissions they do not hold.' },
@@ -35,20 +35,20 @@ export const PERMISSIONS = [
   { id: 'security.sso', group: 'Administration', label: 'Single sign-on (SAML)', description: 'Connect the company identity provider for sign-in. Admin only.', special: true },
   { id: 'users.impersonate', group: 'Administration', label: 'Sign in as someone else', description: 'See and work in the Command Center exactly as another person does, to help them or check what they see. Every action is recorded as the Admin acting as that person; their password, profile, sessions and terms stay theirs. Ends after an hour, or at Back to my own account. Admin only.', special: true },
   { id: 'system.update', group: 'Administration', label: 'Updates and rollback', description: 'Install new versions (checked against their checksums), turn on auto-update and roll back. Admin only.', special: true },
-  { id: 'backup.manage', group: 'Administration', label: 'Backups and restore', description: 'Take, download and restore backups (they hold every account, person and key). Admin only.', special: true },
+  { id: 'backup.manage', group: 'Administration', label: 'Backups and restore', description: 'Take, download and restore backups (they hold every opportunity, person and key). Admin only.', special: true },
   { id: 'settings.manage', group: 'Administration', label: 'Settings', description: 'Organisation name, the hosts the server may call, the email server and the troubleshooting report. Admin only.', special: true },
 ];
 export const PERMISSION_IDS = PERMISSIONS.map((p) => p.id);
 
 export const DEFAULT_ROLES = {
-  admin: { name: 'Admin', description: 'Everything: people, teams, roles, settings and every account.', permissions: PERMISSION_IDS, builtin: true, locked: true, home: 'overview' },
+  admin: { name: 'Admin', description: 'Everything: people, teams, roles, settings and every opportunity.', permissions: PERMISSION_IDS, builtin: true, locked: true, home: 'overview' },
   executive: { name: 'Executive', description: 'Every team and account: work on them, export, and manage people, teams and roles everywhere. Not the Admin settings.', permissions: ['calculator.use', 'reports.share', 'sales.record', 'reports.delete', 'accounts.delete', 'dashboard.view', 'dashboard.export', 'forecast.mute', 'scope.all', 'audit.view', 'users.manage', 'teams.manage', 'roles.manage'], builtin: true, home: 'overview' },
   leader: { name: 'Leader', description: 'Their own team and every team below the ones they lead: dashboards, projections, primary and shared reports, and their people (invite, change, reset, turn off).', permissions: ['calculator.use', 'reports.share', 'sales.record', 'reports.delete', 'accounts.delete', 'dashboard.view', 'dashboard.export', 'users.manage'], builtin: true, home: 'overview' },
   se: { name: 'Sales Engineer', description: 'Their team’s accounts: generate projections, mark the primary report and record what was shared with the customer.', permissions: ['calculator.use', 'reports.share', 'sales.record', 'dashboard.view'], builtin: true, home: 'calculator' },
   // Customer Success: works out projections for an account, for the Sales Engineer they name as accountable.
-  cs: { name: 'Customer Success', description: 'Customer Success: projections and reports for their team’s accounts, always for the Sales Engineer they choose as accountable; marking what was shared.', permissions: ['calculator.use', 'reports.share', 'dashboard.view'], builtin: true, home: 'calculator' },
+  cs: { name: 'Customer Success', description: 'Customer Success: projections and reports for their team’s opportunities, always for the Sales Engineer they choose as accountable; marking what was shared.', permissions: ['calculator.use', 'reports.share', 'dashboard.view'], builtin: true, home: 'calculator' },
   // For when the sales team joins: what was projected and sold for their teams' accounts, and recording sales.
-  sales: { name: 'Sales', description: 'Account executives: the dashboards and accounts of their team, every projection and report, and recording the credits sold. Not the calculator.', permissions: ['dashboard.view', 'dashboard.export', 'sales.record'], builtin: true, home: 'accounts' },
+  sales: { name: 'Sales', description: 'Account executives: the dashboards and opportunities of their team, every projection and report, and recording the credits sold. Not the calculator.', permissions: ['dashboard.view', 'dashboard.export', 'sales.record'], builtin: true, home: 'accounts' },
   salesLeader: { name: 'Sales Leader', description: 'Sales leaders: what Sales sees for every team below the ones they lead, recording sales, and managing their sales people.', permissions: ['dashboard.view', 'dashboard.export', 'sales.record', 'users.manage'], builtin: true, home: 'overview' },
   viewer: { name: 'Viewer', description: 'Read only: the dashboards of their team (and teams they lead).', permissions: ['dashboard.view'], builtin: true, home: 'overview' },
 };

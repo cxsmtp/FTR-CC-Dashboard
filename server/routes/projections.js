@@ -38,7 +38,7 @@ export function registerProjections(d) {
   r('GET', '/api/projections', calcTeam, (req, ctx) => ({ customers: accounts.list(ctx.teamSet).map((a) => ({ ...a })).sort((a, b) => String(a.name).localeCompare(String(b.name))), organisationName: settings.value.organisationName, impactDefaults: impactSettings({}) }));
   r('POST', '/api/projections', calcTeam, (req, ctx, body) => {
     // An account is made only with its Salesforce link, and kept for its maker alone until it has a projection.
-    if (!String(body?.salesforceUrl ?? '').trim()) throw fail(409, 'Give the account\u2019s Salesforce opportunity or account link with its name: an account is made only with both.');
+    if (!String(body?.salesforceUrl ?? '').trim()) throw fail(409, 'Give the opportunity\u2019s Salesforce opportunity or account link with its name: an opportunity is made only with both.');
     const salesforce = checkSalesforceUrl(body.salesforceUrl, hosts().salesforce);
     const a = accounts.start({ name: body?.name, teamId: ctx.team, user: ctx.user, salesforce });
     record(ctx, req, 'account.start', a.name, { id: a.id, team: teams.get(ctx.team)?.name, salesforce: salesforce.recordId });
@@ -50,7 +50,7 @@ export function registerProjections(d) {
     {
       const meta = accounts.accounts.meta(String(body?.customerId ?? ''));
       const owner = meta ? iam.byId(meta.ownerId) : null;
-      if (meta && (!owner || owner.role === 'cs' || owner.active === false)) throw fail(409, 'Choose the accountable Sales Engineer for this account first (at the top of the calculator): a projection is always for an SE.');
+      if (meta && (!owner || owner.role === 'cs' || owner.active === false)) throw fail(409, 'Choose the accountable Sales Engineer for this opportunity first (at the top of the calculator): a projection is always for an SE.');
     }
     // The estimate counts in a report's total only while an Admin lets it (beta), and only for code not scanned.
     const sent = body?.data;
@@ -69,20 +69,20 @@ export function registerProjections(d) {
     return { ok: true };
   });
   r('POST', '/api/projections/reports/:id/email', calcTeam, () => {
-    throw fail(409, 'Download the report and send it to the customer yourself, then mark it shared on the account page.');
+    throw fail(409, 'Download the report and send it to the customer yourself, then mark it shared on the opportunity page.');
   });
   r('POST', '/api/projections/read', calcTeam, (req, ctx, body) => {
     // Which account it is for, so the dashboard can say so and the calculator puts it there when the person comes back.
     const id = String(req.headers['x-account'] ?? '');
     const meta = id && accounts.accounts.meta(id);
     const account = meta && ctx.teamSet.has(meta.teamId) ? { id: meta.id, name: meta.name, teamId: meta.teamId } : null;
-    if (meta && !meta.salesforceUrl) throw fail(409, 'Save the account\u2019s Salesforce opportunity or account link first: nothing is read or generated without it.');
+    if (meta && !meta.salesforceUrl) throw fail(409, 'Save the opportunity\u2019s Salesforce opportunity or account link first: nothing is read or generated without it.');
     // Each account is another customer: Checkmarx One is read only for the account the connection was made for.
-    if (!account) throw fail(409, 'Open the account first: Checkmarx One is read for an account.');
+    if (!account) throw fail(409, 'Open the opportunity first: Checkmarx One is read for an opportunity.');
     const bound = calc.connectedFor(ctx.user.id);
     if (bound && bound.id !== account.id) {
       record(ctx, req, 'cxone.read.refused', account.name, { connectedFor: bound.name, tenant: calc.status(ctx.user.id).tenant });
-      throw fail(409, `You are connected to Checkmarx One for ${bound.name}, not for ${account.name}. Paste ${account.name}\u2019s own API key (Data from, at the top) and read again: one customer\u2019s data is never read into another\u2019s account.`);
+      throw fail(409, `You are connected to Checkmarx One for ${bound.name}, not for ${account.name}. Paste ${account.name}\u2019s own API key (Data from, at the top) and read again: one customer\u2019s data is never read into another\u2019s opportunity.`);
     }
     const kept = accounts.accounts.meta(account.id)?.cxone?.tenant;
     const tenantNow = calc.status(ctx.user.id).tenant;

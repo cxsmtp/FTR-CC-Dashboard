@@ -48,7 +48,7 @@ export function cleanContacts(value) {
     seen.add(email);
     out.push({ email, name: text(c?.name, 80), role: text(c?.role, 60), side: c?.side === 'us' ? 'us' : 'customer' });
   }
-  if (out.length > 60) throw fail(400, 'An account keeps up to 60 contacts.');
+  if (out.length > 60) throw fail(400, 'An opportunity keeps up to 60 contacts.');
   return out;
 }
 
@@ -64,7 +64,7 @@ export function sfChecksum(id15) {
 }
 export function checkSalesforceUrl(value, hosts = DEFAULT_SALESFORCE_HOSTS) {
   const textValue = String(value ?? '').trim();
-  if (!textValue) throw fail(400, 'Give the Salesforce opportunity or account link: it is required for every account.');
+  if (!textValue) throw fail(400, 'Give the Salesforce opportunity or account link: it is required for every opportunity.');
   let url;
   try {
     url = new URL(textValue);
@@ -236,8 +236,8 @@ export class Accounts {
   /** An account in one of the teams given, or 404 (another team's account is not said to exist; a draft is its SE's). */
   get(id, teamIds) {
     const meta = this.accounts.meta(id);
-    if (!meta || !teamIds.has(meta.teamId)) throw fail(404, 'That account no longer exists, or is not in a team you work in.');
-    if (this.hiddenFrom(meta)) throw fail(404, meta.pendingSince ? 'That account is not made yet: it is kept once it has its Salesforce link and a projection.' : 'That account is still being prepared by its Sales Engineer: it shows here once a report is generated for it.');
+    if (!meta || !teamIds.has(meta.teamId)) throw fail(404, 'That opportunity no longer exists, or is not in a team you work in.');
+    if (this.hiddenFrom(meta)) throw fail(404, meta.pendingSince ? 'That opportunity is not made yet: it is kept once it has its Salesforce link and a projection.' : 'That opportunity is still being prepared by its Sales Engineer: it shows here once a report is generated for it.');
     return migrate(this.accounts.get(id));
   }
   /**
@@ -253,7 +253,7 @@ export class Accounts {
   /** Refused when another account already has this Salesforce record; the error carries that account (`taken`). */
   needUnusedSalesforce(salesforce, exceptId = '') {
     const other = this.usingSalesforce(salesforce?.recordId, exceptId);
-    if (other) throw Object.assign(fail(409, `${other.name} already has this Salesforce ${salesforce.kind === 'opportunity' ? 'opportunity' : 'account'} (${salesforce.recordId}): each opportunity or account link belongs to one account. Open that account instead.`), { taken: other });
+    if (other) throw Object.assign(fail(409, `${other.name} already has this Salesforce ${salesforce.kind === 'opportunity' ? 'opportunity' : 'account'} (${salesforce.recordId}): each Salesforce opportunity or account link belongs to one opportunity here. Open that opportunity instead.`), { taken: other });
   }
   /** Started, with its Salesforce link: kept for its maker alone until it has a projection (then it is made). */
   start({ name, teamId, user, impact = {}, salesforce }) {
@@ -301,7 +301,7 @@ export class Accounts {
       account.impactCurrencyConfirmed = true;
     }
     if (impactEnabled !== undefined) {
-      if (impactEnabled && !account.impactCurrencyConfirmed) throw fail(409, 'Confirm the currency for this account first.');
+      if (impactEnabled && !account.impactCurrencyConfirmed) throw fail(409, 'Confirm the currency for this opportunity first.');
       account.impactEnabled = Boolean(impactEnabled);
     }
     if (salesforceUrl !== undefined) {
@@ -372,7 +372,7 @@ export class Accounts {
     const account = this.get(id, teamIds);
     // A sale is against an opportunity: the one given, else the account's own link when it is an opportunity.
     const given = String(opportunityUrl ?? '').trim();
-    if (!given && account.salesforceKind !== 'opportunity') throw fail(400, 'Give the Salesforce opportunity link of this sale: the account\u2019s own link is to the account, not an opportunity.');
+    if (!given && account.salesforceKind !== 'opportunity') throw fail(400, 'Give the Salesforce opportunity link of this sale: this opportunity\u2019s own link is to the Salesforce account, not an opportunity.');
     const opp = checkSalesforceUrl(given || account.salesforceUrl, hosts);
     if (opp.kind !== 'opportunity') throw fail(400, 'That is a link to an account: a sale needs the opportunity (006\u2026) it was won on.');
     const n = Number(credits);
@@ -382,7 +382,7 @@ export class Accounts {
     if (Date.parse(day) > Date.now() + 86400e3) throw fail(400, 'A sale cannot be in the future.');
     if (reportId) {
       const r = this.reports.meta(reportId);
-      if (!r || r.customerId !== id) throw fail(400, 'That report is not one of this account\u2019s.');
+      if (!r || r.customerId !== id) throw fail(400, 'That report is not one of this opportunity\u2019s.');
     }
     const plain = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
     const sale = { id: randomUUID(), credits: Math.round(n), date: day, opportunityUrl: opp.url, opportunityId: opp.recordId, reference: plain(reference, 120), note: plain(note, 300), reportId: reportId || null, byId: user.id, by: user.name, at: new Date().toISOString() };
@@ -419,7 +419,7 @@ export class Accounts {
   /** A report for an account: refused until the account has its Salesforce link. */
   addReport({ customerId, data, user }, teamIds) {
     const account = this.get(customerId, teamIds);
-    if (!account.salesforceUrl) throw fail(409, 'Add the Salesforce opportunity or account link for this account first (at the top of the page): every report must be tied to one.');
+    if (!account.salesforceUrl) throw fail(409, 'Add the Salesforce opportunity or account link for this opportunity first (at the top of the page): every report must be tied to one.');
     const report = newReport({ customerId: account.id, customer: account.name, by: user.name, data });
     if (!account.publishedAt || account.pendingSince) this.accounts.put({ ...this.accounts.get(account.id), publishedAt: account.publishedAt ?? new Date().toISOString(), pendingSince: null });
     Object.assign(report, { teamId: account.teamId, createdById: user.id, ownerId: account.ownerId, salesforceUrl: account.salesforceUrl, salesforceKind: account.salesforceKind, sharedAt: null, sharedById: null, sharedNote: '' });
@@ -449,7 +449,7 @@ export class Accounts {
     const account = this.get(customerId, teamIds);
     if (reportId) {
       const r = this.reports.meta(reportId);
-      if (!r || r.customerId !== customerId) throw fail(400, 'That report is not one of this account’s.');
+      if (!r || r.customerId !== customerId) throw fail(400, 'That report is not one of this opportunity’s.');
     }
     account.primaryReportId = reportId || null;
     return this.accounts.put(account);

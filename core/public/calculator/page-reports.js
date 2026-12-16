@@ -105,7 +105,7 @@ export function setupReports(d) {
     const est = c.trCredits === null || c.trCredits === undefined ? d.estimateInTotal() : null;
     const sum = creditSummary(est ? est.credits : c.trCredits, fusionTotal({ totals: { credits: c.fusionCredits } }, { totals: { credits: c.fusionNewCredits } }), totals());
     $('calc-sum-tr').textContent = num(sum.trShown);
-    $('calc-sum-tr-split').textContent = est ? `Estimated (beta) from ${est.from === 'industry' ? `the industry standard for ${est.industry}` : 'all accounts'}: not scanned yet, the first scan replaces it.` : c.trSplit ? `${num(Math.round(c.trSplit.backlogCredits))} backlog + ${num(Math.round(c.trSplit.aheadCredits))} ahead` : '';
+    $('calc-sum-tr-split').textContent = est ? `Estimated (beta) from ${est.from === 'industry' ? `the industry standard for ${est.industry}` : 'all opportunities'}: not scanned yet, the first scan replaces it.` : c.trSplit ? `${num(Math.round(c.trSplit.backlogCredits))} backlog + ${num(Math.round(c.trSplit.aheadCredits))} ahead` : '';
     $('calc-mix-tr').classList.toggle('calc-mix-est', Boolean(est));
     $('calc-mix-tr-est').hidden = !est;
     // One Fusion figure, for the part that applies to this customer (ticked, with projects counted): both

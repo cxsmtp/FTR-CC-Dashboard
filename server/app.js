@@ -666,7 +666,7 @@ export function createApp(config, { log: baseLog = console.log, calculatorServic
     for (const [userId, p] of Object.entries(pendingReads.value.reads)) {
       // Turned off by an Admin (Settings → Checkmarx One): the read is not started again; its SE presses Refresh.
       if (!resumeCutReads()) {
-        log(`[recover] The read for ${p.account?.name ?? 'an account'} cut off by the restart is not started again (turned off in Settings → Checkmarx One).`);
+        log(`[recover] The read for ${p.account?.name ?? 'an opportunity'} cut off by the restart is not started again (turned off in Settings → Checkmarx One).`);
         forgetPending(userId);
         continue;
       }
@@ -685,7 +685,7 @@ export function createApp(config, { log: baseLog = console.log, calculatorServic
           await calc.connectKey(userId, key);
           calc.startRead(userId, p.input, p.account);
           audit.record({ action: 'cxone.read.resumed', target: p.account.name, details: { user: user.email, startedAt: p.startedAt } });
-          log(`[recover] The read for ${p.account.name} cut off by the restart was started again (the account's kept key).`);
+          log(`[recover] The read for ${p.account.name} cut off by the restart was started again (the opportunity's kept key).`);
           continue;
         } catch (error) {
           log(`! [recover] The read for ${p.account.name} could not be started again: ${error.message}`);

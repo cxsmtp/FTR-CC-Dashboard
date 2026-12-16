@@ -51,7 +51,7 @@ export function explainCall(e) {
     return { verdict: 'recovered', why: `It was gone when asked: removed or moved in Checkmarx One between being listed and being read (${area}).`, done: 'Left out of this read; everything else went on.', next: 'Nothing to do: the next read lists only what is there.' };
   }
   if (s === 401) {
-    return { verdict: 'failed', why: 'Checkmarx One no longer accepts the API key (the access token was refused even after signing in again).', done: 'Signed in again from the API key and tried once more; it was still refused.', next: 'If it keeps happening the key was revoked or expired: paste a new one (and tick Remember for the account).' };
+    return { verdict: 'failed', why: 'Checkmarx One no longer accepts the API key (the access token was refused even after signing in again).', done: 'Signed in again from the API key and tried once more; it was still refused.', next: 'If it keeps happening the key was revoked or expired: paste a new one (and tick Remember for the opportunity).' };
   }
   if (s === 403) {
     return { verdict: OPTIONAL.test(p) ? 'expected' : 'failed', why: `The API key’s role may not read ${area}.`, done: 'Skipped; the read went on without it.', next: `Learned: not asked again on this tenant for a week. To include it, give the key’s client a role that reads ${area}.` };

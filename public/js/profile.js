@@ -37,9 +37,9 @@ export async function viewProfile() {
         <p class="muted small">Dates and times on these pages are shown in this time zone.</p>
         <div class="sep-line"></div>
         <h3>Your Impact figures</h3>
-        <p class="muted small">Where you turn Impact on for an account, it starts from these (the account can then have its own).</p>
+        <p class="muted small">Where you turn Impact on for an opportunity, it starts from these (the opportunity can then have its own).</p>
         <div class="row4">
-          <label class="f">Currency<select name="currency"><option value="">The account’s, suggested when you turn Impact on</option>${CURRENCIES.map((c) => `<option${imp.currency === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+          <label class="f">Currency<select name="currency"><option value="">The opportunity’s, suggested when you turn Impact on</option>${CURRENCIES.map((c) => `<option${imp.currency === c ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
           <label class="f">Developers’ hourly rate<input name="hourlyRate" type="number" min="0" step="1" value="${esc(imp.hourlyRate ?? '')}" placeholder="50" /></label>
           <label class="f">Minutes to triage a finding by hand<input name="triageMinutes" type="number" min="0" step="1" value="${esc(imp.triageMinutes ?? '')}" placeholder="30" /></label>
           <label class="f">Minutes to fix a finding by hand<input name="fixMinutes" type="number" min="0" step="1" value="${esc(imp.fixMinutes ?? '')}" placeholder="120" /></label>

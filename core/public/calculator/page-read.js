@@ -448,7 +448,7 @@ export function setupRead(d) {
     if (!c.open || reading.timer) return;
     // A read for another account (another customer) is not this one's: neither followed here nor put here.
     if (job && job.account !== undefined && job.account?.id !== c.open.id) {
-      if (job.state === 'running' && job.account?.name) setStatus('calc-read-note', `Checkmarx One is being read for ${job.account.name}. This account is read with its own key.`, 'muted');
+      if (job.state === 'running' && job.account?.name) setStatus('calc-read-note', `Checkmarx One is being read for ${job.account.name}. This opportunity is read with its own key.`, 'muted');
       return;
     }
     if (job?.state === 'running') {

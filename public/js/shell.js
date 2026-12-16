@@ -28,7 +28,7 @@ export function shell(active, content) {
       ${brandHtml()}
       <nav class="nav">
         ${link('/overview', 'overview', 'Overview', can('dashboard.view'))}
-        ${link('/accounts', 'accounts', 'Accounts', can('dashboard.view'))}
+        ${link('/accounts', 'accounts', 'Opportunities', can('dashboard.view'))}
         ${can('calculator.use') ? `<a href="/calculator">${icon('calc')}<span>Calculator</span></a>` : ''}
         <a href="#/people" class="${inSettings ? 'on' : ''}">${icon('admin')}<span>Settings</span></a>
       </nav>
@@ -41,7 +41,7 @@ export function shell(active, content) {
     <div class="col">
       ${me.impersonating ? `<div class="imp-bar" role="status"><span class="imp-dot"></span><span>You are signed in as <b>${esc(me.user.name)}</b> (${esc(me.role.name)}${me.team ? ` · ${esc(me.team.name)}` : ''}): you see and work as they do, recorded as ${esc(me.impersonating.by.name || me.impersonating.by.email)} acting as them.</span><button type="button" class="sm" id="imp-stop">Back to my own account</button></div>` : ''}
       <header class="topbar">
-        <button class="jump" id="jump" title="Jump to a page, an account or a person">${icon('search')}<span>Jump to…</span><kbd>Ctrl K</kbd></button>
+        <button class="jump" id="jump" title="Jump to a page, an opportunity or a person">${icon('search')}<span>Jump to…</span><kbd>Ctrl K</kbd></button>
         <span class="tb-grow"></span>
         ${me.stage === 'staging' ? '<span class="tb-stage" title="This installation is marked Staging (Settings → Updates): new versions are tried here first">Staging</span>' : ''}
         <span class="tb-lights" id="tb-lights"></span>
@@ -115,12 +115,12 @@ export async function jumpTo() {
   const dlg = document.createElement('dialog');
   dlg.id = 'jumpd';
   dlg.className = 'jumpd';
-  dlg.innerHTML = `<div class="jd-in">${icon('search')}<input id="jq" placeholder="Jump to a page, an account or a person…" autocomplete="off" /><kbd>Esc</kbd></div><div class="jd-list" id="jl" role="listbox"></div>`;
+  dlg.innerHTML = `<div class="jd-in">${icon('search')}<input id="jq" placeholder="Jump to a page, an opportunity or a person…" autocomplete="off" /><kbd>Esc</kbd></div><div class="jd-list" id="jl" role="listbox"></div>`;
   document.body.append(dlg);
   dlg.showModal();
   dlg.addEventListener('close', () => dlg.remove());
   const pages = [
-    ['Overview', '/overview', 'overview', can('dashboard.view')], ['Accounts', '/accounts', 'accounts', can('dashboard.view')], ['Calculator', '/calculator', 'calc', can('calculator.use')],
+    ['Overview', '/overview', 'overview', can('dashboard.view')], ['Opportunities', '/accounts', 'accounts', can('dashboard.view')], ['Calculator', '/calculator', 'calc', can('calculator.use')],
     // Every page under Settings answers to "settings" and to its group's name, as well as to its own.
     ...settingsNav().flatMap(([group, items]) => items.map(([label, href]) => [label.replace(/&amp;/g, '&'), href, 'admin', true, `Settings · ${group.charAt(0)}${group.slice(1).toLowerCase()}`])),
     ['Quick guide', '/guide', 'guide', true], ['Get help', '/help', 'help', true], ['About', '/about', 'guide', true], ['Your profile', '/profile', 'people', true],
@@ -130,7 +130,7 @@ export async function jumpTo() {
   // Accounts and the people in view (everyone signed in sees the people of their teams), loaded once; until then it says so.
   let loading = true;
   Promise.all([can('dashboard.view') ? api('/api/accounts').catch(() => ({ accounts: [] })) : { accounts: [] }, api('/api/people').catch(() => ({ people: [] }))]).then(([a, p]) => {
-    for (const x of a.accounts ?? []) extra.push({ t: x.name, sub: `Account · ${x.teamPath ?? x.team ?? ''}${x.salesforceId ? ` · ${x.salesforceId}` : ''}`, href: `/accounts/${encodeURIComponent(x.id)}`, ic: 'accounts' });
+    for (const x of a.accounts ?? []) extra.push({ t: x.name, sub: `Opportunity · ${x.teamPath ?? x.team ?? ''}${x.salesforceId ? ` · ${x.salesforceId}` : ''}`, href: `/accounts/${encodeURIComponent(x.id)}`, ic: 'accounts' });
     for (const x of p.people ?? []) extra.push({ t: x.name, sub: `Person · ${x.email}${x.title ? ` · ${x.title}` : ''}${x.team ? ` · ${x.team}` : ''}`, href: '/people/people', ic: 'people' });
     loading = false;
     if (document.getElementById('jumpd')) draw();
@@ -142,7 +142,7 @@ export async function jumpTo() {
     const words = q.split(/\s+/).filter(Boolean);
     items = [...pages, ...extra].filter((x) => words.every((w) => `${x.t} ${x.sub}`.toLowerCase().includes(w))).slice(0, 40);
     sel = Math.min(sel, Math.max(0, items.length - 1));
-    $('#jl', dlg).innerHTML = items.map((x, i) => `<button type="button" role="option" class="${i === sel ? 'on' : ''}" data-i="${i}">${icon(x.ic)}<span><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></button>`).join('') || `<p class="muted small">${loading ? 'Looking through the accounts and people…' : 'Nothing matches.'}</p>`;
+    $('#jl', dlg).innerHTML = items.map((x, i) => `<button type="button" role="option" class="${i === sel ? 'on' : ''}" data-i="${i}">${icon(x.ic)}<span><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></button>`).join('') || `<p class="muted small">${loading ? 'Looking through the opportunities and people…' : 'Nothing matches.'}</p>`;
   };
   const open = (x) => {
     dlg.close();
@@ -217,7 +217,7 @@ export async function watchWork() {
   }
   const el = $('#bgwork');
   const r = w.read;
-  const name = r?.account?.name ?? 'an account';
+  const name = r?.account?.name ?? 'an opportunity';
   const href = r?.account ? `/calculator?team=${encodeURIComponent(r.account.teamId)}&account=${encodeURIComponent(r.account.id)}` : '/calculator';
   if (el) {
     if (r?.state === 'running') {
