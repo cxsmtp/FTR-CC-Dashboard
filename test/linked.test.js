@@ -102,6 +102,20 @@ test('Kendra and the FTR command center: signed in to one, signed in to the othe
   assert.equal(proj.items[oppId].sold, 0);
   assert.ok(!JSON.stringify(proj).includes('salesforce'), 'only the projection leaves');
 
+  // Its account manager: one of the people in a Sales role, picked on the account, told to Kendra with the projection.
+  assert.equal(proj.items[oppId].accountManager, null);
+  const { user: ae } = await env.app.iam.create({ email: 'ae.one@t.example', name: 'Ann Executive', role: 'sales', teamId: env.teams.apac.id });
+  assert.equal((await se1.put(`/api/cc/accounts/${acct}`, { accountManagerId: env.users.se2.id })).status, 400, 'an SE is not an account manager');
+  const amSet = await se1.put(`/api/cc/accounts/${acct}`, { accountManagerId: ae.id });
+  assert.equal(amSet.status, 200);
+  assert.equal(amSet.data.account.accountManager, 'Ann Executive');
+  assert.ok(amSet.data.salesPeople.some((p) => p.id === ae.id), 'Sales people of every team are offered');
+  assert.deepEqual((await ask('projections', oppId).then((r) => r.json())).items[oppId].accountManager, { name: 'Ann Executive', email: 'ae.one@t.example' });
+  assert.equal((await admin.get('/api/accounts')).data.accounts.find((x) => x.id === acct).accountManager, 'Ann Executive');
+  assert.ok((await admin.get('/api/audit?limit=20')).data.events.some((e) => e.action === 'account.update' && e.details?.accountManager === 'Ann Executive'));
+  assert.equal((await se1.put(`/api/cc/accounts/${acct}`, { accountManagerId: '' })).data.account.accountManager, '');
+  await se1.put(`/api/cc/accounts/${acct}`, { accountManagerId: ae.id });
+
   // An account linked to the Salesforce account (001…): its projection stands for the opportunities its sales were won on.
   const accLink = `https://acme.lightning.force.com/lightning/r/Account/001AB${'7'.repeat(10)}/view`;
   const wonOn = sfLink();

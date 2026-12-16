@@ -45,6 +45,14 @@ export function registerAccounts(d) {
     return { accounts: rows(ctx, focus).accounts };
   });
 
+  /** People in a Sales role (Sales, Sales Leader, or a role of the Admin's own named for Sales, not the SE role). */
+  const isSales = (u) => {
+    if (!u || u.active === false) return false;
+    if (u.role === 'sales' || u.role === 'salesLeader') return true;
+    const name = String(iam.roles()[u.role]?.name ?? '');
+    return u.role !== 'se' && /\bsales\b/i.test(name) && !/engineer/i.test(name);
+  };
+  const salesPeople = () => iam.users().filter(isSales).map((u) => ({ id: u.id, name: u.name, email: u.email, team: teams.get(u.teamId)?.name ?? '' })).sort((a, b) => a.name.localeCompare(b.name));
   const mayContacts = (ctx, a) => ctx.permissions.has('calculator.use') || ctx.permissions.has('users.manage') || ctx.permissions.has('reports.share') || a.ownerId === ctx.user.id;
   const accountDetail = (ctx, id) => {
     const a = accounts.get(id, ctx.scope);
@@ -55,7 +63,7 @@ export function registerAccounts(d) {
     const members = iam.users().filter((u) => u.active !== false && u.teamId === a.teamId && u.role !== 'cs').map((u) => ({ id: u.id, name: u.name, role: u.role }));
     if (a.ownerId && !members.some((m) => m.id === a.ownerId) && iam.byId(a.ownerId)?.role !== 'cs') members.push({ id: a.ownerId, name: userName(a.ownerId) });
     return {
-      account: { ...summary(a), teamId: a.teamId, team: teams.get(a.teamId)?.name ?? '', teamPath: teamPath(ctx.teams, a.teamId).map((x) => x.name).join(' › '), ownerId: a.ownerId, owner: userName(a.ownerId), createdById: a.createdById, salesforceUrl: a.salesforceUrl, salesforceKind: a.salesforceKind, salesforceId: a.salesforceId, primaryReportId: a.primaryReportId, cxone: a.cxone ? { tenant: a.cxone.tenant, savedBy: a.cxone.savedBy, savedAt: a.cxone.savedAt, lastReadAt: a.cxone.lastReadAt ?? null } : null, sold: (a.sales ?? []).reduce((n, x) => n + x.credits, 0), remaining: p ? Math.max(0, Math.round(p.totalCredits - (a.sales ?? []).reduce((n, x) => n + x.credits, 0))) : null, impactEnabled: Boolean(a.impactEnabled), impactCurrencyConfirmed: Boolean(a.impactCurrencyConfirmed), impactCurrency: a.impact?.currency ?? 'USD', reportCount: reps.length, sharedCount: reps.filter((x) => x.sharedAt).length, primary: p ? { ...p, how } : null },
+      account: { ...summary(a), teamId: a.teamId, team: teams.get(a.teamId)?.name ?? '', teamPath: teamPath(ctx.teams, a.teamId).map((x) => x.name).join(' › '), ownerId: a.ownerId, owner: userName(a.ownerId), accountManagerId: a.accountManagerId ?? null, accountManager: a.accountManagerId ? userName(a.accountManagerId) : '', createdById: a.createdById, salesforceUrl: a.salesforceUrl, salesforceKind: a.salesforceKind, salesforceId: a.salesforceId, primaryReportId: a.primaryReportId, cxone: a.cxone ? { tenant: a.cxone.tenant, savedBy: a.cxone.savedBy, savedAt: a.cxone.savedAt, lastReadAt: a.cxone.lastReadAt ?? null } : null, sold: (a.sales ?? []).reduce((n, x) => n + x.credits, 0), remaining: p ? Math.max(0, Math.round(p.totalCredits - (a.sales ?? []).reduce((n, x) => n + x.credits, 0))) : null, impactEnabled: Boolean(a.impactEnabled), impactCurrencyConfirmed: Boolean(a.impactCurrencyConfirmed), impactCurrency: a.impact?.currency ?? 'USD', reportCount: reps.length, sharedCount: reps.filter((x) => x.sharedAt).length, primary: p ? { ...p, how } : null },
       reports: reps,
       // The account's team and contacts as kept, and the addresses its reports were shared with (read from the reports).
       contacts: a.contacts ?? [],
@@ -67,6 +75,8 @@ export function registerAccounts(d) {
       }, new Map())].map(([email, at]) => ({ email, at })),
       sales: [...(a.sales ?? [])].sort((x, y) => String(y.date).localeCompare(String(x.date)) || String(y.at).localeCompare(String(x.at))),
       members,
+      // Who may be the account manager: the people in a Sales role.
+      salesPeople: salesPeople(),
       can: { deleteReports: ctx.permissions.has('reports.delete'), me: ctx.user.id, contacts: mayContacts(ctx, a), edit: ctx.permissions.has('calculator.use'), assign: ctx.permissions.has('calculator.use') || ctx.permissions.has('users.manage'), share: ctx.permissions.has('reports.share') || a.ownerId === ctx.user.id, deleteAccount: ctx.permissions.has('accounts.delete'), sell: ctx.permissions.has('sales.record'), removeAnySale: ctx.permissions.has('reports.delete'), me: ctx.user.id },
     };
   };
@@ -79,7 +89,7 @@ export function registerAccounts(d) {
   r('PUT', '/api/cc/accounts/:id', ready2, (req, ctx, body, res, url, params) => {
     const before = accounts.get(params.id, ctx.scope);
     // The calculator's people change an account; leaders and above may change its accountable SE, whoever made it.
-    const onlyOwner = body && Object.keys(body).every((k) => k === 'ownerId');
+    const onlyOwner = body && Object.keys(body).every((k) => k === 'ownerId' || k === 'accountManagerId');
     // The account's team and contacts: also its accountable SE, and those who share reports or manage people.
     const onlyContacts = body && Object.keys(body).every((k) => k === 'contacts');
     if (!ctx.permissions.has('calculator.use') && !(onlyOwner && ctx.permissions.has('users.manage')) && !(onlyContacts && mayContacts(ctx, before))) throw fail(403, 'You may not change this account.');
@@ -92,6 +102,12 @@ export function registerAccounts(d) {
       patch.ownerId = owner.id;
       // The account follows its accountable SE: it goes to their team.
       if (body?.teamId === undefined && owner.teamId !== before.teamId && teams.get(owner.teamId)) patch.teamId = owner.teamId;
+    }
+    // Its account manager: one of the Sales people (any team: the account executive may sit in another), or none.
+    if (body?.accountManagerId !== undefined) {
+      const id = String(body.accountManagerId ?? '');
+      if (id && !isSales(iam.byId(id))) throw fail(400, 'Choose the account manager from the people in a Sales role.');
+      patch.accountManagerId = id || null;
     }
     if (body?.teamId !== undefined) {
       needTeam(ctx.scope, String(body.teamId));
@@ -111,7 +127,8 @@ export function registerAccounts(d) {
     }
     const now = new Set((after.contacts ?? []).map((c) => c.email));
     const contactsChanged = patch.contacts !== undefined ? { contactsAdded: [...now].filter((e) => !had.has(e)), contactsRemoved: [...had].filter((e) => !now.has(e)), contacts: now.size } : {};
-    record(ctx, req, 'account.update', after.name, { id: after.id, changed: Object.keys(patch), ...contactsChanged, ...(patch.teamId && patch.teamId !== before.teamId ? { fromTeam: before.teamId, toTeam: patch.teamId } : {}) });
+    const amChanged = patch.accountManagerId !== undefined && patch.accountManagerId !== (before.accountManagerId ?? null) ? { accountManager: patch.accountManagerId ? userName(patch.accountManagerId) : 'none' } : {};
+    record(ctx, req, 'account.update', after.name, { id: after.id, changed: Object.keys(patch), ...amChanged, ...contactsChanged, ...(patch.teamId && patch.teamId !== before.teamId ? { fromTeam: before.teamId, toTeam: patch.teamId } : {}) });
     return accountDetail(ctx, params.id);
   });
   r('DELETE', '/api/cc/accounts/:id', perm('accounts.delete'), (req, ctx, body, res, url, params) => {

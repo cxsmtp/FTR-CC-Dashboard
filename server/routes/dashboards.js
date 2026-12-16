@@ -36,6 +36,7 @@ export function registerDashboards(d) {
         teamPath: teamPath(ctx.teams, a.teamId).map((x) => x.name).join(' › '),
         ownerId: a.ownerId,
         owner: userName(a.ownerId),
+        accountManager: a.accountManagerId ? userName(a.accountManagerId) : '',
         salesforceUrl: a.salesforceUrl,
         industry: a.industry ?? '',
         salesforceKind: a.salesforceKind,

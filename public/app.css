@@ -1227,3 +1227,6 @@ dialog.sured .db p.small { white-space: pre-line; overflow-wrap: anywhere; }
 .join-table th:nth-child(3) { width: 19%; }
 .join-table th:nth-child(4) { width: 180px; }
 .join-banner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+
+/* The account manager (Sales), under the accountable SE in the Accounts list. */
+.acc-am { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; }

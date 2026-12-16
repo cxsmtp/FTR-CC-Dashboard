@@ -140,7 +140,7 @@ export async function viewAccounts(params) {
         ].filter((x) => x[2]);
         return `<tr class="click${a.muted ? ' muted-row' : ''}" data-account="${esc(a.id)}">
         <td data-edit="name" class="acc-name" data-v="${esc(a.name)}"><span class="cell-line"><b title="${esc(a.name)}">${esc(a.name)}</b>${a.draft ? '<span class="chip draft" title="A draft: only its SE and the Admins see it until a report is generated for it">Draft</span>' : ''}${a.salesforceUrl ? `<a class="sf-link" href="${esc(a.salesforceUrl)}" target="_blank" rel="noopener noreferrer" title="Open the ${a.salesforceKind === 'opportunity' ? 'opportunity' : 'account'} in Salesforce (new tab)" aria-label="Open in Salesforce">${icon('ext')}</a>` : '<span class="chip bad" title="No Salesforce link yet: nothing is generated until one is saved">No link</span>'}${a.muted ? `<span class="chip muted-chip" title="Muted from the forecast by ${esc(a.mutedBy)}${a.mutedAt ? `, ${esc(date(a.mutedAt))}` : ''}: left out of the dashboards">Muted</span>` : ''}${pen('name', 'Rename')}</span></td>
-        <td data-edit="owner" class="acc-owner"><span class="cell-line"><span class="avatar sm">${esc(initials(a.owner))}</span><span class="clip" title="${esc(`${a.owner} · ${a.teamPath}`)}">${esc(a.owner)}</span>${pen('owner', 'Change the accountable SE')}</span></td>
+        <td data-edit="owner" class="acc-owner"><span class="cell-line"><span class="avatar sm">${esc(initials(a.owner))}</span><span class="clip" title="${esc(`${a.owner} · ${a.teamPath}${a.accountManager ? ` · account manager ${a.accountManager}` : ''}`)}">${esc(a.owner)}${a.accountManager ? `<small class="acc-am">AM ${esc(a.accountManager)}</small>` : ''}</span>${pen('owner', 'Change the accountable SE')}</span></td>
         <td class="num" data-sort="${a.primary ? Math.round(a.primary.totalCredits) : -1}" data-v="${a.primary ? num(Math.round(a.primary.totalCredits)) : 'No report'}" title="${esc(`${split}${a.reportCount ? ` · ${a.reportCount} report${a.reportCount === 1 ? '' : 's'}` : ''}`)}">${a.primary ? `<span class="credits">${num(Math.round(a.primary.totalCredits))}</span><span class="acc-split">T&amp;R ${short(a.primary.trCredits)} · Fusion ${short(a.primary.fusionCredits)}${a.primary.extraPercent ? ` · +${num(a.primary.extraPercent, 1)}%` : ''}</span>` : '<span class="muted">No report</span>'}</td>
         <td class="num" data-edit="sold" title="${esc(soldNote)}"><span class="cell-line end">${a.sold ? num(Math.round(a.sold)) : '<span class="muted">—</span>'}${can('sales.record') && a.primary ? pen('sold', 'Record a sale') : ''}</span></td>
         <td class="num">${a.remaining === null ? '—' : a.remaining === 0 && a.sold ? '<span class="chip ok"><i></i>Done</span>' : num(a.remaining)}</td>
@@ -373,12 +373,13 @@ export async function viewAccount(id) {
       <div><small>Still needed</small><b>${a.remaining === null ? '—' : num(a.remaining)}</b></div>
       <div><small>Reports</small><b>${num(a.reportCount)}</b><span class="sub">${num(a.sharedCount)} shared</span></div>
     </div>
-    <details class="panel mt acct-edit"${a.salesforceUrl ? '' : ' open'}><summary><h2>Account details <small>Salesforce link, accountable SE, team, Checkmarx One key, Impact</small></h2></summary>
+    <details class="panel mt acct-edit"${a.salesforceUrl ? '' : ' open'}><summary><h2>Account details <small>Salesforce link, accountable SE, team, account manager, Checkmarx One key, Impact</small></h2></summary>
         <form class="form" id="acct">
           <label class="f">Salesforce opportunity or account link <b>required</b><input name="sf" type="url" value="${esc(a.salesforceUrl)}" placeholder="https://yourorg.lightning.force.com/lightning/r/Opportunity/006…/view" ${d.can.edit ? '' : 'disabled'} /></label>
           <div class="row">
             <label class="f">Accountable SE<select name="owner" ${d.can.edit || d.can.assign ? '' : 'disabled'}>${d.members.map((m) => `<option value="${esc(m.id)}"${m.id === a.ownerId ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
             <label class="f">Team${teamSelect('acct-team', a.teamId, { all: false }).replace('<select', `<select name="team" ${d.can.edit ? '' : 'disabled'}`)}</label>
+            <label class="f" title="Chosen from the people in a Sales role">Account manager<select name="am" ${d.can.edit || d.can.assign ? '' : 'disabled'}><option value="">None yet</option>${(d.salesPeople ?? []).map((p) => `<option value="${esc(p.id)}"${p.id === a.accountManagerId ? ' selected' : ''}>${esc(p.name)}${p.team ? ` · ${esc(p.team)}` : ''}</option>`).join('')}${a.accountManagerId && !(d.salesPeople ?? []).some((p) => p.id === a.accountManagerId) ? `<option value="${esc(a.accountManagerId)}" selected>${esc(a.accountManager || 'Former member')}</option>` : ''}</select></label>
           </div>
           ${d.can.edit ? '<div class="flex"><button class="primary" type="submit">Save</button><span class="err" id="err"></span></div>' : ''}
         </form>
@@ -412,6 +413,16 @@ export async function viewAccount(id) {
   };
   if ($('#cv-file')) $('#cv-file').onchange = (e) => customerVersion(a, e.target.files[0]);
   const form = $('#acct');
+  // The account manager: saved as it is chosen, by anyone who may change the account's SE.
+  if (form && (d.can.edit || d.can.assign)) form.elements.am.onchange = async (e) => {
+    try {
+      await api(`/api/cc/accounts/${encodeURIComponent(a.id)}`, { method: 'PUT', body: { accountManagerId: e.target.value } });
+      toast(e.target.value ? `Account manager: ${e.target.selectedOptions[0].textContent}.` : 'No account manager.', 'ok');
+    } catch (error) {
+      toast(error.message, 'bad');
+      viewAccount(a.id);
+    }
+  };
   // Leaders and above without the calculator: the accountable SE alone, saved as it is chosen.
   if (form && !d.can.edit && d.can.assign) form.elements.owner.onchange = async (e) => {
     try {

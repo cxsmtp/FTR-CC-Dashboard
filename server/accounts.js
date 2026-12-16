@@ -93,6 +93,8 @@ const accountMeta = (a) => ({
   ...summary(migrate(a)),
   teamId: a.teamId ?? null,
   ownerId: a.ownerId ?? null,
+  // The account manager (Sales) on the customer: one of the people in a Sales role, or none.
+  accountManagerId: a.accountManagerId ?? null,
   createdById: a.createdById ?? null,
   salesforceUrl: a.salesforceUrl ?? '',
   salesforceKind: a.salesforceKind ?? '',
@@ -286,7 +288,7 @@ export class Accounts {
     if (next.pendingSince && hasProjection(next)) next.pendingSince = null;
     return this.accounts.put(next);
   }
-  setDetails(id, teamIds, { salesforceUrl, ownerId, teamId, name, impactEnabled, impactCurrency, contacts, industry }, hosts, { impactBase = null } = {}) {
+  setDetails(id, teamIds, { salesforceUrl, ownerId, accountManagerId, teamId, name, impactEnabled, impactCurrency, contacts, industry }, hosts, { impactBase = null } = {}) {
     const account = this.get(id, teamIds);
     // Impact (beta): the soft savings in the report, off until the SE turns it on and confirms the currency.
     if (impactCurrency !== undefined) {
@@ -311,6 +313,7 @@ export class Accounts {
     if (contacts !== undefined) account.contacts = cleanContacts(contacts);
     if (industry !== undefined) account.industry = String(industry ?? '').slice(0, 60);
     if (ownerId !== undefined) account.ownerId = ownerId;
+    if (accountManagerId !== undefined) account.accountManagerId = accountManagerId || null;
     if (teamId !== undefined) {
       account.teamId = teamId;
       for (const r of this.reports.list().filter((x) => x.customerId === id)) {

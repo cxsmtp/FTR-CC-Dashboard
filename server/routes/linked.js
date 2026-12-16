@@ -188,7 +188,8 @@ export function registerLinked(d) {
         const prev = items[id];
         // Two accounts on one opportunity: the one with a projection, the account's own link first.
         if (prev && (prev.total !== null || !p) && !(prev.via === 'sale' && own15 === id && p)) continue;
-        items[id] = { account: a.name, total: p ? Math.round(Number(p.totalCredits) || 0) : null, sold: a.soldCredits ?? 0, how: marked ? 'marked' : p ? 'latest' : 'none', at: p?.createdAt ?? null, sharedAt: p?.sharedAt ?? null, via: own15 === id ? 'account' : 'sale' };
+        const am = a.accountManagerId ? d.iam.byId(a.accountManagerId) : null;
+        items[id] = { account: a.name, accountManager: am && am.active !== false ? { name: am.name, email: am.email } : null, total: p ? Math.round(Number(p.totalCredits) || 0) : null, sold: a.soldCredits ?? 0, how: marked ? 'marked' : p ? 'latest' : 'none', at: p?.createdAt ?? null, sharedAt: p?.sharedAt ?? null, via: own15 === id ? 'account' : 'sale' };
       }
     }
     audit.record({ action: 'link.projections', target: 'Kendra', ip: ipOf(req), details: { asked: asked.size, found: Object.keys(items).length } });

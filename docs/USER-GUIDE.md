@@ -46,6 +46,7 @@ Teams form a tree (Global → EMEA → …). The Admin sets it up under **Teams*
 2. Type the **Customer name, as in Salesforce**, and press Enter. As you type, your team's accounts are suggested: pick one to open it. To start another account, click **+ New**, type its name and press Enter. Changing the name of the account that is open renames it.
 3. Next to it, paste the account's **Salesforce opportunity or account link** and **Save**. Copy it from the address bar of the opportunity (`…/Opportunity/006…`) or account (`…/Account/001…`) in Salesforce. **It is required: no report can be generated without it.** **Open in Salesforce ↗** opens it in a new tab.
 4. Choose the **Accountable SE**: you by default.
+   On the account's page (Accounts → the account → Account details), choose its **Account manager** from the people in a Sales role; it is saved as it is chosen, shown under the SE on Accounts, and Kendra shows it on its portfolio.
 5. Bring in the data, under **Data from** (Checkmarx One, Git or cloc-fusion); once connected the panel folds to one line, and **Edit** opens it again:
    - **A Checkmarx One customer:** paste the API key they gave you and **Connect**, then **Read from Checkmarx One**. The key is held in the server's memory for your session only: it is never saved, logged or shown again. **Disconnect** forgets it at once, and so does signing out.
    - **A prospect not on Checkmarx One (Fusion forecast):**
@@ -157,5 +158,5 @@ Reading a large Checkmarx One tenant can take a while. It runs on the server, so
 
 - Paste a customer's key only into the calculator, and only with their permission.
 - Use read-only git tokens, and revoke them when the count is done.
-- Keep the Salesforce link, the accountable SE, the primary report and the shared marks current: that is what your leaders forecast from.
+- Keep the Salesforce link, the accountable SE, the account manager, the primary report and the shared marks current: that is what your leaders forecast from.
 - Figures are supporting information worked out from data at a moment in time. Checkmarx's own records are authoritative, and a projection is not a quote.

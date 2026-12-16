@@ -2,6 +2,12 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.124.00 — 2026-12-16
+
+- **Account manager.** Each account can have its account manager, chosen on the account's page (Account details)
+  from the people in a Sales role, by anyone who may change its accountable SE. It is saved as it is chosen, shown
+  under the SE on Accounts, recorded in the audit log, and sent to Kendra with the account's projection, for its
+  portfolio. Nothing is set on existing accounts until someone chooses one.
 ## CC-01.123.00 — 2026-12-15
 
 - **Findings already triaged by hand.** A read of Checkmarx One now counts the findings people already triaged
