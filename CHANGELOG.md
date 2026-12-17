@@ -2,6 +2,17 @@
 
 Each version is shown as CC-xx.xx.xx, with the calculator's CxMissionZero version. Newest first.
 
+## CC-01.127.00 — 2026-12-17
+
+- **Checkmarx One findings closed.** Every finding from the first Checkmarx One scan of this code was fixed or
+  checked and recorded as not exploitable, with the reason. Fixed: a return address after signing in is used only when
+  it is this site's own calculator page; the browser icon is only ever the server's own; the calculator's legend
+  labels are escaped; the load test uses secure random numbers; the demo data no longer has a password written in the
+  code (it makes one and prints it once, or takes DEMO_PASSWORD); the build workflows ask only for the write access
+  each job needs. Nothing changes for anyone using it, and nothing needs a restart.
+- **Security policy and dependency updates.** How to report a vulnerability privately is in .github/SECURITY.md, and
+  weekly update proposals for the npm packages and the build actions come as pull requests, never merged by themselves.
+
 ## CC-01.126.00 — 2026-12-16
 
 - **The CSV exports say Opportunity too.** The opportunities export's first column and the reports export's

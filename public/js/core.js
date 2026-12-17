@@ -281,7 +281,8 @@ export function applyBranding(b = state.branding) {
   }
   document.title = `${b.appName ?? 'FTR Credits'} · ${b.tagline || 'Command Center'}`;
   const fav = document.getElementById('favicon');
-  if (fav && b.icon && fav.getAttribute('href') !== b.icon) fav.setAttribute('href', b.icon);
+  // Only the server's own icon address (/brand/icon or /brand/logo), never another site's or a script.
+  if (fav && /^\/brand\/(icon|logo)(\?[\w.%=&:-]*)?$/.test(b.icon ?? '') && fav.getAttribute('href') !== b.icon) fav.setAttribute('href', b.icon);
   for (const el of document.querySelectorAll('.brand')) el.outerHTML = brandHtml();
 }
 fetch('/api/branding', { credentials: 'same-origin' }).then((r) => r.json()).then((b) => {

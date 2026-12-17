@@ -2,6 +2,17 @@ import { $, api, applyMyTheme, brandHtml, can, esc, go, icon, state } from './co
 import { guideHtml, personaOf } from './guide.js';
 import { sfRead } from './links.js';
 import { signOut } from './shell.js';
+/** The calculator page to go back to after signing in (`next` in the address): this site's own, never another's. */
+function calculatorNext() {
+  const next = new URLSearchParams(location.hash.split('?')[1] ?? '').get('next');
+  if (!next || !next.startsWith('/calculator')) return '';
+  try {
+    const url = new URL(next, location.origin);
+    return url.origin === location.origin && url.pathname.startsWith('/calculator') ? `${url.pathname}${url.search}${url.hash}` : '';
+  } catch {
+    return '';
+  }
+}
 // ---- Sign in --------------------------------------------------------------------------------------------
 export function viewLogin() {
   // Linked to Kendra (Settings → Linked apps): ask it once a visit; signed in there, signed in here.
@@ -16,8 +27,8 @@ export function viewLogin() {
       } catch {}
       fetch('/api/auth/linked').then((r) => r.json()).then((x) => {
         if (!x.kendra || !document.getElementById('login')) return;
-        const next = new URLSearchParams(location.hash.split('?')[1] ?? '').get('next');
-        const back = next && next.startsWith('/calculator') ? next : location.hash && !location.hash.startsWith('#/login') ? `/${location.hash}` : '/';
+        const next = calculatorNext();
+        const back = next || (location.hash && !location.hash.startsWith('#/login') ? `/${location.hash}` : '/');
         $('#login').insertAdjacentHTML('beforebegin', '<p class="small muted" id="linked-wait">Checking your Kendra sign-in…</p>');
         location.replace(`${x.kendra}/link/ftr/authorize?to=${encodeURIComponent(back)}`);
       }).catch(() => {});
@@ -65,8 +76,8 @@ export function viewLogin() {
       await api('/api/auth/signin', { method: 'POST', body: { email: f.get('email'), password: f.get('password') } });
       state.me = await api('/api/me');
       applyMyTheme();
-      const next = new URLSearchParams(location.hash.split('?')[1] ?? '').get('next');
-      if (next && next.startsWith('/calculator') && firstStepsDone()) location.href = next;
+      const next = calculatorNext();
+      if (next && firstStepsDone()) location.href = next;
       else go(firstStepsDone() ? home() : '/welcome');
     } catch (error) {
       $('#err').textContent = error.message;

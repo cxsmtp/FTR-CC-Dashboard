@@ -8,6 +8,7 @@
  * Everyone's password is printed once; every name and Salesforce id is made up. Never run it on real data.
  */
 import fs from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 
 import { loadConfig } from '../server/config.js';
@@ -25,7 +26,8 @@ const iam = new Iam(config.dataDir);
 const teams = new Teams(config.dataDir);
 const accounts = new Accounts(config.dataDir);
 const terms = new Terms({ dataDir: config.dataDir, textFile: path.join(config.root, 'TERMS.md') });
-const PASSWORD = process.env.DEMO_PASSWORD || 'Demo-Command-Center-2026';
+// DEMO_PASSWORD, or one made for this demo alone (printed once at the end): never a password written in the code.
+const PASSWORD = process.env.DEMO_PASSWORD || `Demo-${randomBytes(12).toString('base64url')}`;
 
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;

@@ -115,7 +115,7 @@ function answer(data, sum, L) {
   ].filter((p) => p && p.value > 0);
   const total = parts.reduce((a, p) => a + p.value, 0) || 1;
   const bar = parts.map((p) => `<span style="width:${((p.value / total) * 100).toFixed(2)}%;background:${p.colour}" title="${esc(`${p.label}: ${num(p.value, 1)}`)}"></span>`).join('');
-  const keys = parts.map((p) => `<li><i style="background:${p.colour}"></i><span>${p.label}</span><b>${num(p.value, 1)}</b></li>`).join('');
+  const keys = parts.map((p) => `<li><i style="background:${p.colour}"></i><span>${esc(p.label)}</span><b>${num(p.value, 1)}</b></li>`).join('');
   const estNote = est > 0 ? `<span class="answer-est">${w('Includes {0} estimated triage & remediation credits (beta): the code has been counted, not scanned. The first scan replaces the estimate.', num(est, 0))}</span>` : '';
   return `<section class="answer">
   <div class="answer-main">

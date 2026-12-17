@@ -12,6 +12,7 @@ import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -67,10 +68,12 @@ const json = (r) => {
   }
 };
 
+// The simulated people's choices, from node:crypto's generator (not Math.random).
+const random = () => randomInt(0, 2 ** 48) / 2 ** 48;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const think = () => sleep(THINK ? THINK * (0.3 + Math.random() * 1.4) : 0);
+const think = () => sleep(THINK ? THINK * (0.3 + random() * 1.4) : 0);
 const pick = (weights) => {
-  let x = Math.random() * weights.reduce((n, [, w]) => n + w, 0);
+  let x = random() * weights.reduce((n, [, w]) => n + w, 0);
   for (const [name, w] of weights) if ((x -= w) <= 0) return name;
   return weights[0][0];
 };
@@ -98,7 +101,7 @@ async function user(p, index) {
     let res;
     switch (action) {
       case 'dashboard': res = await request('GET', '/api/dashboard', { cookie }); break;
-      case 'dashboard team': res = await request('GET', `/api/dashboard?team=${encodeURIComponent(me.scopeTeams[Math.floor(Math.random() * me.scopeTeams.length)].id)}`, { cookie }); break;
+      case 'dashboard team': res = await request('GET', `/api/dashboard?team=${encodeURIComponent(me.scopeTeams[Math.floor(random() * me.scopeTeams.length)].id)}`, { cookie }); break;
       case 'accounts': {
         res = await request('GET', '/api/accounts', { cookie });
         const a = json(res)?.accounts;
@@ -107,7 +110,7 @@ async function user(p, index) {
       }
       case 'account':
         if (!accountIds.length) continue;
-        res = await request('GET', `/api/cc/accounts/${accountIds[Math.floor(Math.random() * accountIds.length)]}`, { cookie });
+        res = await request('GET', `/api/cc/accounts/${accountIds[Math.floor(random() * accountIds.length)]}`, { cookie });
         break;
       case 'people': res = await request('GET', '/api/people', { cookie }); break;
       case 'audit': res = await request('GET', '/api/audit', { cookie }); break;
@@ -120,21 +123,22 @@ async function user(p, index) {
       }
       case 'calc open':
         if (!accountIds.length) continue;
-        res = await request('GET', `/api/projections/${accountIds[Math.floor(Math.random() * accountIds.length)]}`, { cookie, headers: h });
+        res = await request('GET', `/api/projections/${accountIds[Math.floor(random() * accountIds.length)]}`, { cookie, headers: h });
         break;
       case 'calc save':
         if (!accountIds.length) continue;
-        res = await request('PUT', `/api/projections/${accountIds[Math.floor(Math.random() * accountIds.length)]}`, { cookie, headers: h, body: Math.random() < 0.5 ? fusionSave : { totals: { extraPercent: Math.round(Math.random() * 30), bundleCredits: 10000 } } });
+        res = await request('PUT', `/api/projections/${accountIds[Math.floor(random() * accountIds.length)]}`, { cookie, headers: h, body: random() < 0.5 ? fusionSave : { totals: { extraPercent: Math.round(random() * 30), bundleCredits: 10000 } } });
         break;
       case 'report':
         if (!accountIds.length) continue;
-        res = await request('POST', '/api/projections/reports', { cookie, headers: h, body: { customerId: accountIds[Math.floor(Math.random() * accountIds.length)], data: reportData } });
+        res = await request('POST', '/api/projections/reports', { cookie, headers: h, body: { customerId: accountIds[Math.floor(random() * accountIds.length)], data: reportData } });
         break;
       case 'sale':
         if (!accountIds.length) continue;
-        res = await request('POST', `/api/cc/accounts/${accountIds[Math.floor(Math.random() * accountIds.length)]}/sales`, { cookie, headers: h, body: { credits: 1000 + Math.round(Math.random() * 9000) } });
+        res = await request('POST', `/api/cc/accounts/${accountIds[Math.floor(random() * accountIds.length)]}/sales`, { cookie, headers: h, body: { credits: 1000 + Math.round(random() * 9000) } });
         break;
       case 'work poll': res = await request('GET', '/api/cc/work', { cookie }); break;
+      default: continue;
     }
     note(action, res.ms, res.status >= 200 && res.status < 300, res.status || res.error);
     await think();

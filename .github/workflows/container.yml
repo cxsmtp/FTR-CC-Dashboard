@@ -5,12 +5,15 @@ name: container
 on:
   push:
     tags: ['v*']
+# Least privilege: nothing but reading by default; the one job that pushes the image may write packages.
 permissions:
   contents: read
-  packages: write
 jobs:
   image:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0

@@ -12,17 +12,21 @@ on:
         description: 'Promote a candidate to a full release (its tag, e.g. v1.101.0): production installations then take it'
         required: false
         default: ''
+# Least privilege: nothing but reading by default; the release job asks for what it needs.
 permissions:
-  contents: write
-  # Signing: the release's file list gets a GitHub build attestation (Sigstore, public log); servers check it.
-  id-token: write
-  attestations: write
+  contents: read
 concurrency:
   group: release
   cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      # The GitHub release and its files.
+      contents: write
+      # Signing: the release's file list gets a GitHub build attestation (Sigstore, public log); servers check it.
+      id-token: write
+      attestations: write
     steps:
       # Promotion only: a candidate that ran well on staging becomes a full release; nothing is built.
       - name: Promote a candidate
